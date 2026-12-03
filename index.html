@@ -567,103 +567,160 @@ RULES:
         const isEcc = landLower.includes("ecc 6.0") || landLower.includes("ecc");
         const isS4 = landLower.includes("s/4hana");
 
-        const isBatchAssets =
-          lower.includes("1000") ||
-          lower.includes("similar assets") ||
-          lower.includes("iphone") ||
-          lower.includes("fixed asset") ||
-          modUpper === "FI-AA";
-
-        const isGlJournal =
-          modUpper === "FI-GL" ||
-          lower.includes("journal") ||
-          lower.includes("g/l") ||
-          lower.includes("gl account");
-
-        const isFicaManualDoc =
-          modUpper === "FI-CA" ||
-          modUpper === "FICA" ||
-          lower.includes("contract account") ||
-          lower.includes("business partner") ||
-          (lower.includes("manual document") && (modUpper.includes("CA") || lower.includes("fica")));
-
-        let title = `Process Execution Plan (${effectiveModule})`;
-        let bestApproach = `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`;
-        let executionSteps = [
-          `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line parameters (company code, posting date, document type, account/partner assignment).`,
-          "2. Check open posting periods and authorization/validation rules in a test or QA client before entering live data.",
-          `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
-          "4. Review approval, reversal/correction steps, and reconciliation rules before repeating in production."
+        const PROCESS_PATTERNS = [
+          {
+            id: "batch_creation",
+            title: `Batch Creation Blueprint (${effectiveModule})`,
+            match: () =>
+              /\b(1000|hundreds|thousands|bulk|mass|batch)\b/.test(lower) ||
+              lower.includes("similar assets") ||
+              lower.includes("iphone") ||
+              (modUpper === "FI-AA" && (lower.includes("create") || lower.includes("asset"))),
+            approach: () =>
+              isEcc
+                ? "Create individual records via standard master creation (such as AS01 for assets) and bulk/mass or LSMW templates rather than a single bulk record, keeping distinct unit/tracking attributes and downstream posting flows separate."
+                : isS4
+                  ? "Create individual records via standard master maintenance (such as AS01 or SAP S/4HANA Migration Cockpit / mass templates) rather than a single bulk record, keeping distinct unit/tracking attributes and capitalization/posting flows separate."
+                  : "Create individual records via a mass-creation / migration template (rather than a single bulk record) so each item retains distinct attributes, then execute downstream postings cleanly.",
+            steps: () => [
+              "1. Validate required master attributes, number ranges, and accounting/valuation parameters on 1 pilot record first (e.g., AS01 for asset master data).",
+              isEcc
+                ? "2. Prepare the batch/mass input file or LSMW mapping with all mandatory master, organizational, and tracking fields."
+                : "2. Prepare the batch/mass input file or S/4HANA migration/upload template with all mandatory master, organizational, and tracking fields.",
+              "3. Load 2–3 pilot records in test/QA and verify master fields, assignment rules, and downstream posting behavior before running the full batch.",
+              "4. Execute the full batch and reconcile record counts, master attributes, and resulting balances/postings."
+            ],
+            risks: () => [
+              "Do not treat master data creation alone as financial posting—confirm how downstream acquisition, invoice, or subledger postings populate values in your landscape.",
+              isEcc
+                ? "Verify ECC 6.0 classic transactions, batch/LSMW structures, and client/transport rules before running bulk loads."
+                : isS4
+                  ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and migration object rules in your target release."
+                  : "Confirm landscape-specific tools and transaction availability before executing at scale."
+            ]
+          },
+          {
+            id: "master_data_partner",
+            title: `Master Data & Partner Setup (${effectiveModule})`,
+            match: () =>
+              lower.includes("trading partner") ||
+              lower.includes("master data") ||
+              lower.includes("business partner") ||
+              /\b(define|maintain|assign|configure)\b.*\b(partner|customer|vendor|supplier|cost center|profit center)\b/.test(lower),
+            approach: () => {
+              const isPartner = lower.includes("partner") || lower.includes("customer") || lower.includes("vendor") || lower.includes("supplier");
+              if (isPartner && isS4) {
+                return "Maintain partner/trading-partner attributes on the Business Partner via transaction BP (or the Maintain Business Partner Fiori app on S/4HANA) under the Control tab, ensuring the target partner/trading-partner ID exists in configuration.";
+              }
+              if (isPartner && isEcc) {
+                return "Maintain customer/vendor or partner attributes via BP or customer/vendor master maintenance (XD02/XK02) under the Control tab, verifying the partner/trading-partner ID exists in configuration.";
+              }
+              return `Maintain ${effectiveModule} master data through its standard master/configuration transaction${isS4 ? " or Fiori app" : ""}, verifying prerequisite codes and dependent assignments in a test client first.`;
+            },
+            steps: () => {
+              const isPartner = lower.includes("partner") || lower.includes("customer") || lower.includes("vendor") || lower.includes("supplier");
+              return [
+                isPartner
+                  ? `1. Open ${isS4 ? "BP (or Maintain Business Partner on S/4HANA)" : "BP / customer-vendor master maintenance (XD02/XK02)"} and select the target record in Change mode.`
+                  : `1. Open the standard master/configuration transaction${isS4 ? " or Fiori app" : ""} for ${effectiveModule} and identify the target object and required fields.`,
+                "2. Confirm prerequisite codes/IDs (such as trading partner IDs, company/org assignments, or roles/groups) exist in your test/QA configuration and check field/role rules.",
+                `3. Update 1 test record for "${sig.primarySymptom}", save, and verify the persisted attribute on the record/table in test/QA.`,
+                "4. Check downstream impacts (such as intercompany elimination, document splitting, or account determination) before rolling out across records or transporting changes."
+              ];
+            },
+            risks: () => [
+              "Do not assign intercompany or trading-partner attributes to standard third-party counterparties—verify business relationship and elimination scope first.",
+              isS4
+                ? "Remember that classic customer/vendor create/change T-codes redirect to BP in S/4HANA; verify required BP roles and Fiori/GUI authorizations."
+                : isEcc
+                  ? "Verify ECC 6.0 master maintenance screens, field status rules, and transport dependencies before applying changes."
+                  : "Verify landscape-specific master maintenance transactions/apps and transport/config dependencies before changing live data."
+            ]
+          },
+          {
+            id: "fica_subledger",
+            title: `FI-CA / Subledger Document Guide (${effectiveModule})`,
+            match: () =>
+              modUpper === "FI-CA" ||
+              modUpper === "FICA" ||
+              lower.includes("contract account") ||
+              lower.includes("reconciliation key") ||
+              (lower.includes("manual document") && (modUpper.includes("CA") || lower.includes("fica"))),
+            approach: () =>
+              isEcc
+                ? "Create the manual contract-accounting document via FPE1 in SAP ECC 6.0 GUI, verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first."
+                : "Create the manual contract-accounting document via FPE1 (or the corresponding FI-CA document app if configured), verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.",
+            steps: () => [
+              "1. Open FPE1 (Create Document) and enter Document Date, Posting Date, Document Type, and Reconciliation Key (or confirm automatic key assignment).",
+              "2. Enter Business Partner and Contract Account, verify open posting periods and reconciliation key status, and set valid Main/Sub-transactions, tax, and amounts.",
+              `3. Post 1 test document for "${sig.primarySymptom}" in test/QA and verify via FPE3 (Display Document) and FPL9 (Account Balance) plus G/L reconciliation.`,
+              "4. Confirm reversal/clearing handling and reconciliation-key closing/transfer steps before repeating in production."
+            ],
+            risks: () => [
+              "Do not guess Main and Sub-transactions—confirm valid combinations for the contract account category and tax rules in a test client.",
+              "Ensure reconciliation keys are properly closed/transferred so items do not remain stranded."
+            ]
+          },
+          {
+            id: "gl_journal",
+            title: `G/L Journal Entry Guide (${effectiveModule})`,
+            match: () =>
+              modUpper === "FI-GL" ||
+              lower.includes("journal") ||
+              lower.includes("g/l") ||
+              lower.includes("gl account") ||
+              lower.includes("manual document"),
+            approach: () =>
+              isEcc
+                ? "Post the journal entry via FB50 or F-02 in SAP ECC 6.0 GUI with balanced debit/credit lines and a verified open posting period (OB52)."
+                : isS4
+                  ? "Post the journal entry via FB50 / F-02 in GUI or Post General Journal Entries on S/4HANA with balanced debit/credit lines and a verified open posting period (OB52)."
+                  : "Post the journal entry via FB50 or F-02 (or Post General Journal Entries on S/4HANA) with balanced debit/credit lines and a verified open posting period (OB52).",
+            steps: () => [
+              `1. Open FB50 (or F-02${isS4 ? " / Post General Journal Entries on S/4HANA" : ""}) and set Document Date, Posting Date, Company Code, and Document Type (e.g., SA).`,
+              "2. Verify open posting periods in OB52 and check required cost center, profit center, or tax code assignments on each line.",
+              `3. Test/post 1 entry for "${sig.primarySymptom}" in QA/test and inspect it in FB03 to verify debit/credit balance, ledger postings, and account assignments.`,
+              "4. Confirm reversal (FB08) and period-end reconciliation checks before posting in production."
+            ],
+            risks: () => [
+              "Do not post manual G/L journals directly to controlled subledger or reconciliation accounts unless explicitly permitted and reconciled.",
+              isEcc
+                ? "Verify ECC 6.0 FI/CO posting rules, special G/L indicators, and parallel ledger postings before live entry."
+                : isS4
+                  ? "Check S/4HANA Universal Journal / extension ledger rules and workflow approvals before posting."
+                  : "Confirm landscape-specific posting controls and ledger rules before posting."
+            ]
+          }
         ];
-        let risksToAvoid = [
-          `Do not post directly in production without verifying open posting periods, tax/account derivation, and reversal/correction steps for ${effectiveModule}.`,
-          isEcc
-            ? "Verify classic SAP GUI transaction availability and custom Z-enhancements/validations in your ECC 6.0 client before running batch or live postings."
-            : isS4
-              ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and extension-ledger rules in your target release."
-              : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
-        ];
 
-        if (isBatchAssets) {
-          title = `Batch Asset Creation Blueprint (${effectiveModule})`;
-          bestApproach = isEcc
-            ? "Create individual asset master records using AS01 / LSMW or mass-creation templates (rather than a single bulk asset) so each unit retains distinct tracking/serial/cost-center data, then post acquisition values through standard ECC asset/MM-FI flows."
-            : isS4
-              ? "Create individual asset master records using AS01 or SAP S/4HANA Migration Cockpit / mass-creation templates so each unit retains distinct tracking/serial/cost-center data, then post acquisition values through standard capitalization flows."
-              : "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow.";
-          executionSteps = [
-            "1. Open AS01 (Create Asset Master Record) on 1 pilot asset to validate asset class, company code, number range interval, and depreciation key/useful life (or use AS11 for sub-numbers).",
+        const matched = PROCESS_PATTERNS.find(p => p.match()) || {
+          id: "general_process",
+          title: `Process Execution Plan (${effectiveModule})`,
+          approach: () =>
+            `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`,
+          steps: () => [
+            `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line or configuration fields.`,
+            "2. Check relevant periods, master prerequisites, and authorization/validation rules in a test or QA client before making changes.",
+            `3. Run 1 test case for "${sig.primarySymptom}" and inspect the resulting document, master record, or balance impact.`,
+            "4. Review reversal/correction steps and reconciliation checks before repeating in production."
+          ],
+          risks: () => [
+            `Do not execute directly in production without verifying prerequisites, controls, and reversal/correction steps for ${effectiveModule}.`,
             isEcc
-              ? "2. Prepare the batch/mass input file (for LSMW or mass upload/template) with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable)."
-              : "2. Prepare the batch/mass input file or migration template with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
-            "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-            "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
-          ];
-          risksToAvoid = [
-            "Do not treat master record creation (AS01) alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-            isEcc
-              ? "Confirm ECC 6.0 classic asset transactions, depreciation area settings, and LSMW/batch object mappings before loading bulk data."
-              : "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic GUI transactions before building templates."
-          ];
-        } else if (isGlJournal) {
-          title = `G/L Journal Entry Guide (${effectiveModule})`;
-          bestApproach = isEcc
-            ? "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting) in SAP ECC 6.0 GUI with balanced debit/credit lines and a verified open posting period (OB52)."
-            : isS4
-              ? "Enter the journal entry via FB50 / F-02 in GUI or the Post General Journal Entries Fiori app on S/4HANA with balanced debit/credit lines and a verified open posting period (OB52)."
-              : "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting)—or Post General Journal Entries on S/4HANA—with balanced debit/credit lines and verified posting period (OB52).";
-          executionSteps = [
-            `1. Open FB50 (or F-02${isS4 ? " / Post General Journal Entries on S/4HANA" : ""}) and enter Document Date, Posting Date, Company Code, and Document Type (such as SA for G/L account document, subject to your company code setup).`,
-            "2. Confirm open posting periods in OB52 and check required cost center, profit center, or tax code assignments on each debit and credit line.",
-            `3. Simulate/park or post 1 test journal in QA/test for "${sig.primarySymptom}", then display it in FB03 to verify debit/credit balance, ledger postings, and account assignments.`,
-            "4. Confirm document reversal (FB08) and period-end reconciliation checks before posting in production."
-          ];
-          risksToAvoid = [
-            "Do not post manual G/L journals directly to controlled subledger or reconciliation accounts unless explicitly permitted and reconciled—verify account properties first.",
-            isEcc
-              ? "Verify classic FI/CO posting rules, special G/L indicators, and parallel ledger postings in ECC 6.0 before posting live entries."
-              : "Check whether your S/4HANA system enforces Universal Journal / extension ledger rules or Fiori workflows before posting."
-          ];
-        } else if (isFicaManualDoc) {
-          title = `Manual FI-CA Document Posting Guide (${effectiveModule})`;
-          bestApproach = isEcc
-            ? "Post the manual contract-accounting document via FPE1 (Create Document) in SAP ECC 6.0 GUI, verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first."
-            : "Post the manual contract-accounting document via FPE1 (Create Document) in GUI/S/4HANA—or the corresponding FI-CA app if configured—verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.";
-          executionSteps = [
-            "1. Open FPE1 (Create Document) and enter Document Date, Posting Date, Document Type, and Reconciliation Key (or confirm automatic reconciliation key assignment).",
-            "2. Enter the Business Partner and Contract Account, verify open posting periods/reconciliation key status, and assign the applicable Main and Sub-transactions plus tax/amount details.",
-            `3. Post 1 test document for "${sig.primarySymptom}" in a test/QA client and inspect it via FPE3 (Display Document) and FPL9 (Account Balance) to confirm subledger and G/L reconciliation.`,
-            "4. Verify reversal/clearing handling (such as FPE2 / reversal functions) and authorization roles before running in production."
-          ];
-          risksToAvoid = [
-            "Do not guess Main and Sub-transactions—verify valid combinations for your contract account type and tax/posting rules in a test system before production entry.",
-            "Confirm reconciliation key closing/transfer procedures so posted items are not stranded in open keys."
-          ];
-        }
+              ? "Verify classic SAP GUI transaction availability and custom enhancements in your ECC 6.0 client."
+              : isS4
+                ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability in your target release."
+                : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
+          ]
+        };
+
+        const bestApproach = matched.approach();
+        const executionSteps = matched.steps();
+        const risksToAvoid = matched.risks();
 
         return {
           mode: "process",
-          title,
+          title: matched.title,
           module: effectiveModule,
           landscape: effectiveLandscape,
           hasDriftWarning,
