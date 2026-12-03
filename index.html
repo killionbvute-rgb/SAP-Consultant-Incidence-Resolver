@@ -554,171 +554,264 @@ RULES:
       return { uniqueCodes, primarySymptom, hasVariance, hasCommunityConflict };
     }
 
-    const SAP_KNOWLEDGE = {
-      posting_periods: {
-        id: "posting_periods",
-        label: "Posting Periods & Period Variants",
-        modules: ["FI", "FI-GL", "FI-AP", "FI-AR", "FI-AA", "FICA", "FI-CA"],
-        keywords: ["posting period", "open period", "close period", "fiscal period", "period variant", "ob52", "obbo"],
-        tcodes: ["OBBO", "OB52"],
-        s4Apps: ["Manage Posting Periods"],
-        buildApproach: ({ isEcc, isS4 }) =>
-          isEcc
-            ? "Maintain open posting periods via OB52 in SAP ECC 6.0 GUI after confirming the company code's assigned posting period variant in OBBO."
-            : isS4
-              ? "Maintain open posting periods via OB52 (or the Manage Posting Periods Fiori app if active) on S/4HANA after confirming the variant assignment in OBBO."
-              : "Maintain open posting periods via OB52 (and confirm variant assignment in OBBO), verifying the target posting period variant in test/QA first.",
-        buildSteps: ({ sig, isS4 }) => [
-          `1. Check the company code's assigned Posting Period Variant in OBBO, then open OB52${isS4 ? " (or Manage Posting Periods on S/4HANA)" : ""} for "${sig.primarySymptom}".`,
-          "2. Locate the relevant Account Type row(s) (+ for all account types, A assets, D customers, K vendors, M materials, S G/L accounts) and verify From/To period and fiscal year ranges (including special periods if needed).",
-          `3. Update the period window in a test/QA client for "${sig.primarySymptom}", save, and re-open OB52 to confirm the saved period intervals and account-type rows.`,
-          "4. Test the target/blocked posting in QA/test first, and coordinate transport/change-control rules before updating production."
-        ],
-        buildRisks: ({ isEcc, isS4 }) => [
-          "Do not open overly wide fiscal year or period ranges in production—keep posting windows restricted to active current/prior/adjustment periods to prevent accidental backdated or mis-period postings.",
-          isEcc
-            ? "Confirm ECC 6.0 client/transport rules and verify whether period changes are client-specific or require a customizing transport."
-            : isS4
-              ? "Confirm S/4HANA customizing transport rules and check whether ledger-specific or special-period settings apply."
-              : "Confirm client/transport rules and account-type scope before changing live period intervals."
-        ]
-      },
-
-      master_data_partner: {
-        id: "master_data_partner",
-        label: "Master Data & Trading Partner Setup",
-        modules: ["FI", "FI-AR", "FI-AP", "MDG", "LO-MD", "SD", "MM"],
-        keywords: ["trading partner", "master data", "business partner", "customer", "vendor", "supplier", "cost center", "profit center"],
-        tcodes: ["BP", "XD02", "XK02", "KS01", "KS02"],
-        s4Apps: ["Maintain Business Partner"],
-        buildApproach: ({ lower, isEcc, isS4 }) => {
-          const isPartner = lower.includes("partner") || lower.includes("customer") || lower.includes("vendor") || lower.includes("supplier");
-          if (isPartner && isS4) {
-            return "Maintain partner/trading-partner attributes on the Business Partner via transaction BP (or the Maintain Business Partner Fiori app on S/4HANA) under the Control tab, ensuring the target partner/trading-partner ID exists in configuration.";
-          }
-          if (isPartner && isEcc) {
-            return "Maintain customer/vendor or partner attributes via BP or customer/vendor master maintenance (XD02/XK02) under the Control tab, verifying the partner/trading-partner ID exists in configuration.";
-          }
-          return `Maintain master data through its standard maintenance transaction${isS4 ? " or Fiori app" : ""}, verifying prerequisite codes and dependent assignments in a test client first.`;
-        },
-        buildSteps: ({ lower, sig, effectiveModule, isS4 }) => {
-          const isPartner = lower.includes("partner") || lower.includes("customer") || lower.includes("vendor") || lower.includes("supplier");
-          return [
-            isPartner
-              ? `1. Open ${isS4 ? "BP (or Maintain Business Partner on S/4HANA)" : "BP / customer-vendor master maintenance (XD02/XK02)"} and select the target record in Change mode.`
-              : `1. Open the standard master/configuration transaction${isS4 ? " or Fiori app" : ""} for ${effectiveModule} and identify the target object and required fields.`,
-            "2. Confirm prerequisite codes/IDs (such as trading partner IDs, company/org assignments, or roles/groups) exist in your test/QA configuration and check field/role rules.",
-            `3. Update 1 test record for "${sig.primarySymptom}", save, and verify the persisted attribute on the record/table in test/QA.`,
-            "4. Check downstream impacts (such as intercompany elimination, document splitting, or account determination) before rolling out across records or transporting changes."
-          ];
-        },
-        buildRisks: ({ isEcc, isS4 }) => [
-          "Do not assign intercompany or trading-partner attributes to standard third-party counterparties—verify business relationship and elimination scope first.",
-          isS4
-            ? "Remember that classic customer/vendor create/change T-codes redirect to BP in S/4HANA; verify required BP roles and Fiori/GUI authorizations."
-            : isEcc
-              ? "Verify ECC 6.0 master maintenance screens, field status rules, and transport dependencies before applying changes."
-              : "Verify landscape-specific master maintenance transactions/apps and transport/config dependencies before changing live data."
-        ]
-      },
-
-      batch_creation: {
-        id: "batch_creation",
-        label: "Batch / Mass Creation & Migration",
+    const OBJECT_DOMAINS = {
+      ASSET: {
+        label: "Fixed Asset",
         modules: ["FI-AA"],
-        keywords: ["1000", "hundreds", "thousands", "bulk", "mass", "batch", "similar assets", "iphone", "fixed asset", "migrate", "onboard"],
-        tcodes: ["AS01", "AS11", "LSMW"],
-        s4Apps: ["SAP S/4HANA Migration Cockpit", "Manage Fixed Assets"],
-        buildApproach: ({ isEcc, isS4 }) =>
-          isEcc
-            ? "Create individual records via standard master creation (such as AS01 for assets) and bulk/mass or LSMW templates rather than a single bulk record, keeping distinct unit/tracking attributes and downstream posting flows separate."
-            : isS4
-              ? "Create individual records via standard master maintenance (such as AS01 or SAP S/4HANA Migration Cockpit / mass templates) rather than a single bulk record, keeping distinct unit/tracking attributes and capitalization/posting flows separate."
-              : "Create individual records via a mass-creation / migration template (rather than a single bulk record) so each item retains distinct attributes, then execute downstream postings cleanly.",
-        buildSteps: ({ isEcc }) => [
-          "1. Validate required master attributes, number ranges, and accounting/valuation parameters on 1 pilot record first (e.g., AS01 for asset master data).",
-          isEcc
-            ? "2. Prepare the batch/mass input file or LSMW mapping with all mandatory master, organizational, and tracking fields."
-            : "2. Prepare the batch/mass input file or S/4HANA migration/upload template with all mandatory master, organizational, and tracking fields.",
-          "3. Load 2–3 pilot records in test/QA and verify master fields, assignment rules, and downstream posting behavior before running the full batch.",
-          "4. Execute the full batch and reconcile record counts, master attributes, and resulting balances/postings."
-        ],
-        buildRisks: ({ isEcc, isS4 }) => [
-          "Do not treat master data creation alone as financial posting—confirm how downstream acquisition, invoice, or subledger postings populate values in your landscape.",
-          isEcc
-            ? "Verify ECC 6.0 classic transactions, batch/LSMW structures, and client/transport rules before running bulk loads."
-            : isS4
-              ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and migration object rules in your target release."
-              : "Confirm landscape-specific tools and transaction availability before executing at scale."
-        ]
+        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "iphone"],
+        tcodeMap: {
+          create: "AS01 / AS11",
+          mass: "LSMW (ECC) / S/4HANA Migration Cockpit",
+          deleteFlag: "AS06 (Set Deletion Flag)",
+          numberRange: "AS08 / OAOA",
+          archiveObj: "AM_ASSET via SARA"
+        },
+        s4App: "Manage Fixed Assets"
       },
-
-      fica_subledger: {
-        id: "fica_subledger",
-        label: "FI-CA / Subledger Document Processing",
+      BUSINESS_PARTNER: {
+        label: "Business Partner / Customer / Vendor",
+        modules: ["FI-AR", "FI-AP", "MDG", "SD", "MM"],
+        keywords: ["business partner", "trading partner", "customer", "vendor", "supplier", "bp", "xd02", "xk02", "xd06", "xk06"],
+        tcodeMap: {
+          create: "BP (S/4HANA) / XD01-XK01 (ECC)",
+          mass: "LSMW / Mass Maintenance (MASS / BUPA_MASS)",
+          deleteFlag: "BP Archiving Flag / XD06 / XK06 (ECC)",
+          numberRange: "BUCF / OBAR / OBAS",
+          archiveObj: "CA_BUPA / FI_ACCRECV / FI_ACCPAYB via SARA"
+        },
+        s4App: "Maintain Business Partner"
+      },
+      GL_ACCOUNT: {
+        label: "G/L Account & Ledger",
+        modules: ["FI", "FI-GL"],
+        keywords: ["g/l", "gl account", "general ledger", "journal", "chart of accounts", "fs00", "fb50", "f-02", "obr2"],
+        tcodeMap: {
+          create: "FS00 (Edit G/L Account Centrally)",
+          post: "FB50 / F-02 (Verify: FB03, Reverse: FB08)",
+          deleteFlag: "FS00 (Mark for Deletion) / OBR2 (Test/Unposted Delete)",
+          numberRange: "FBN1 (Document Number Ranges)",
+          archiveObj: "FI_ACCOUNT via SARA"
+        },
+        s4App: "Manage G/L Account Master Data / Post General Journal Entries"
+      },
+      COST_OBJECT: {
+        label: "Cost Center / Profit Center",
+        modules: ["CO", "CO-OM", "EC-PCA"],
+        keywords: ["cost center", "profit center", "internal order", "ks01", "ks04", "ke51", "ke54"],
+        tcodeMap: {
+          create: "KS01 (Cost Center) / KE51 (Profit Center)",
+          deleteFlag: "KS04 (Delete Cost Center) / KE54 (Delete Profit Center)",
+          numberRange: "KANK (CO Document Number Ranges)",
+          archiveObj: "CO_CCMAST / EC_PCA_ITM via SARA"
+        },
+        s4App: "Manage Cost Centers / Manage Profit Centers"
+      },
+      MATERIAL: {
+        label: "Material Master",
+        modules: ["MM", "LO-MD"],
+        keywords: ["material", "material master", "sku", "mm01", "mm02", "mm06"],
+        tcodeMap: {
+          create: "MM01 / MM02",
+          mass: "MM17 (Mass Maintenance) / Migration Cockpit",
+          deleteFlag: "MM06 (Flag Material for Deletion)",
+          numberRange: "MMNR",
+          archiveObj: "MM_MATNR via SARA"
+        },
+        s4App: "Manage Product Master Data"
+      },
+      FICA_CONTRACT: {
+        label: "FI-CA Contract Account & Subledger",
         modules: ["FI-CA", "FICA"],
-        keywords: ["contract account", "reconciliation key", "fpe1", "fpe3", "fpl9", "subledger"],
-        tcodes: ["FPE1", "FPE3", "FPL9"],
-        s4Apps: ["Contract Accounting Document Apps"],
-        buildApproach: ({ isEcc }) =>
-          isEcc
-            ? "Create the manual contract-accounting document via FPE1 in SAP ECC 6.0 GUI, verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first."
-            : "Create the manual contract-accounting document via FPE1 (or the corresponding FI-CA document app if configured), verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.",
-        buildSteps: ({ sig }) => [
-          "1. Open FPE1 (Create Document) and enter Document Date, Posting Date, Document Type, and Reconciliation Key (or confirm automatic key assignment).",
-          "2. Enter Business Partner and Contract Account, verify open posting periods and reconciliation key status, and set valid Main/Sub-transactions, tax, and amounts.",
-          `3. Post 1 test document for "${sig.primarySymptom}" in test/QA and verify via FPE3 (Display Document) and FPL9 (Account Balance) plus G/L reconciliation.`,
-          "4. Confirm reversal/clearing handling and reconciliation-key closing/transfer steps before repeating in production."
-        ],
-        buildRisks: () => [
-          "Do not guess Main and Sub-transactions—confirm valid combinations for the contract account category and tax rules in a test client.",
-          "Ensure reconciliation keys are properly closed/transferred so items do not remain stranded."
-        ]
+        keywords: ["contract account", "reconciliation key", "fica", "fi-ca", "fpe1", "fpe3", "fpl9", "caa1"],
+        tcodeMap: {
+          create: "CAA1 / CAA2 (Contract Account)",
+          post: "FPE1 (Verify: FPE3, Balance: FPL9)",
+          deleteFlag: "CAA2 (Deletion Indicator on Contract Account)",
+          numberRange: "FKK_ORD / Document Number Ranges in SPRO",
+          archiveObj: "FI_MKKMD / FI_MKKDOC via SARA"
+        },
+        s4App: "Contract Accounting Apps"
       },
-
-      gl_journal: {
-        id: "gl_journal",
-        label: "G/L Journal Entry & Posting",
-        modules: ["FI-GL"],
-        keywords: ["journal", "g/l", "gl account", "manual document", "fb50", "f-02", "fb03", "fb08"],
-        tcodes: ["FB50", "F-02", "FB03", "FB08", "OB52"],
-        s4Apps: ["Post General Journal Entries"],
-        buildApproach: ({ isEcc, isS4 }) =>
-          isEcc
-            ? "Post the journal entry via FB50 or F-02 in SAP ECC 6.0 GUI with balanced debit/credit lines and a verified open posting period (OB52)."
-            : isS4
-              ? "Post the journal entry via FB50 / F-02 in GUI or Post General Journal Entries on S/4HANA with balanced debit/credit lines and a verified open posting period (OB52)."
-              : "Post the journal entry via FB50 or F-02 (or Post General Journal Entries on S/4HANA) with balanced debit/credit lines and a verified open posting period (OB52).",
-        buildSteps: ({ sig, isS4 }) => [
-          `1. Open FB50 (or F-02${isS4 ? " / Post General Journal Entries on S/4HANA" : ""}) and set Document Date, Posting Date, Company Code, and Document Type (e.g., SA).`,
-          "2. Verify open posting periods in OB52 and check required cost center, profit center, or tax code assignments on each line.",
-          `3. Test/post 1 entry for "${sig.primarySymptom}" in QA/test and inspect it in FB03 to verify debit/credit balance, ledger postings, and account assignments.`,
-          "4. Confirm reversal (FB08) and period-end reconciliation checks before posting in production."
-        ],
-        buildRisks: ({ isEcc, isS4 }) => [
-          "Do not post manual G/L journals directly to controlled subledger or reconciliation accounts unless explicitly permitted and reconciled.",
-          isEcc
-            ? "Verify ECC 6.0 FI/CO posting rules, special G/L indicators, and parallel ledger postings before live entry."
-            : isS4
-              ? "Check S/4HANA Universal Journal / extension ledger rules and workflow approvals before posting."
-              : "Confirm landscape-specific posting controls and ledger rules before posting."
-        ]
+      POSTING_PERIOD: {
+        label: "Posting Period & Fiscal Variant",
+        modules: ["FI", "FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA"],
+        keywords: ["posting period", "open period", "close period", "fiscal period", "period variant", "ob52", "obbo"],
+        tcodeMap: {
+          maintain: "OB52 (Prerequisite Variant Check: OBBO)",
+          numberRange: "OBH1 / OBH2 (Copy Number Ranges to Fiscal Year)"
+        },
+        s4App: "Manage Posting Periods"
       }
     };
 
-    function resolveSapCapability(ctx) {
+    const ACTION_INTENTS = [
+      {
+        id: "DELETE_CLEANUP",
+        label: "Deletion, Archiving & Number Range Governance",
+        keywords: ["delete", "deletion", "remove", "unused", "purge", "archive", "obsolete", "number range", "clean up", "cleanup"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Master/Config Object`;
+          const flagTcode = obj?.tcodeMap?.deleteFlag || "Standard Deletion Flag T-Code";
+          const rangeTcode = obj?.tcodeMap?.numberRange || "Number Range Config (SNRO)";
+          const archiveObj = obj?.tcodeMap?.archiveObj || "SARA (Archive Administration)";
+
+          return {
+            title: `${target} — Deletion & Number Range Governance (${ctx.effectiveModule})`,
+            approach: ctx.isS4
+              ? `On SAP S/4HANA, physical deletion of ${target} records is blocked once transactional history or dependent links exist. Verify zero postings/balances first; otherwise set a deletion indicator (${flagTcode}) or archive via ${archiveObj} rather than forcing table/number-range deletions.`
+              : `In SAP ECC 6.0, hard deletion of ${target} records is restricted to preserve audit trails. Confirm zero transactional history first; otherwise apply a deletion flag (${flagTcode}) or run standard archiving (${archiveObj}) and review number intervals (${rangeTcode}).`,
+            steps: [
+              `1. Audit Dependencies & Balances: Inspect the target ${target} record(s) for "${ctx.sig.primarySymptom}" to confirm zero posted values, open items, or dependent master/transactional links.`,
+              `2. Apply Standard Deletion Flag / Archiving: For unposted or obsolete records, use ${flagTcode}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""} in test/QA, and schedule ${archiveObj} if full database removal is required.`,
+              `3. Check Number Range Integrity: If cleaning up unused numbers or intervals, inspect ${rangeTcode}—do not manually reset active number counters where gaps already exist.`,
+              `4. Verify & Transport: Confirm the record is blocked from new postings in test/QA and follow transport/archiving governance before executing in production.`
+            ],
+            risks: [
+              "Never delete master records directly at the database/SE16N level—this breaks referential integrity, historical reporting, and audit compliance.",
+              `Resetting or rolling back number ranges (${rangeTcode}) on active objects causes duplicate-number update terminations (ABAP dumps) during concurrent creation.`
+            ]
+          };
+        }
+      },
+      {
+        id: "MASS_CREATE",
+        label: "Mass / Batch Creation & Migration",
+        keywords: ["1000", "hundreds", "thousands", "bulk", "mass", "batch", "similar", "migrate", "onboard", "upload"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Records`;
+          const singleTcode = obj?.tcodeMap?.create || "Standard Creation T-Code";
+          const massTool = obj?.tcodeMap?.mass || (ctx.isEcc ? "LSMW / Mass Maintenance" : "SAP S/4HANA Migration Cockpit");
+
+          return {
+            title: `Mass Creation Blueprint — ${target} (${ctx.effectiveModule})`,
+            approach: `Create individual ${target} records via ${massTool} (validated first on 1 pilot record in ${singleTcode}) rather than lumping units into a single record, keeping master data creation distinct from financial/transactional posting.`,
+            steps: [
+              `1. Pilot Validation: Create 1 pilot ${target} in ${singleTcode} to confirm mandatory fields, account/org assignments, and number range behavior.`,
+              `2. Template Mapping: Prepare the batch file in ${massTool} with all required master, organizational, and tracking/serial attributes.`,
+              `3. Controlled Test Load: Load 2–3 pilot records in test/QA for "${ctx.sig.primarySymptom}" and verify persisted fields and downstream integration.`,
+              `4. Full Execution & Reconciliation: Run the full batch and reconcile record counts, master attributes, and any downstream acquisition/opening postings.`
+            ],
+            risks: [
+              "Do not assume master record creation automatically posts financial values—verify how downstream PO/GR, invoice, or opening balance postings link to the created records.",
+              ctx.isEcc
+                ? "Validate ECC 6.0 batch-input / LSMW field mappings and background job authorizations before running high-volume loads."
+                : "Confirm S/4HANA Migration Cockpit staging tables/templates and Fiori authorizations before running production loads."
+            ]
+          };
+        }
+      },
+      {
+        id: "PERIOD_CONTROL",
+        label: "Posting Period & Fiscal Control",
+        keywords: ["posting period", "open period", "close period", "fiscal period", "period variant", "ob52", "obbo"],
+        applies: (obj, ctx) => ({
+          title: `Posting Period Maintenance (${ctx.effectiveModule})`,
+          approach: ctx.isS4
+            ? "Maintain open posting periods via OB52 (or the Manage Posting Periods Fiori app on S/4HANA) after confirming the company code's assigned Posting Period Variant in OBBO."
+            : "Maintain open posting periods via OB52 in GUI after confirming the company code's assigned Posting Period Variant in OBBO.",
+          steps: [
+            "1. Verify Variant Assignment: Check the company code's assigned Posting Period Variant in OBBO before changing intervals.",
+            `2. Maintain Period Intervals: Open OB52${ctx.isS4 ? " (or Manage Posting Periods on S/4HANA)" : ""} and locate the Account Type row(s) (+ all, A assets, D customers, K vendors, M materials, S G/L).`,
+            `3. Test in QA First: Update the From/To period and fiscal year window for "${ctx.sig.primarySymptom}" in test/QA, save, and verify with a test posting.`,
+            "4. Controlled Production Cutover: Coordinate transport/client-open rules and keep open period windows tightly scoped."
+          ],
+          risks: [
+            "Do not leave broad prior or future fiscal periods open in production—this exposes financial statements to accidental backdated or mis-period postings.",
+            "Confirm whether OB52 changes are client-specific or require a customizing transport in your landscape."
+          ]
+        })
+      },
+      {
+        id: "MASTER_MAINTAIN",
+        label: "Master Data & Partner Configuration",
+        keywords: ["trading partner", "master data", "business partner", "define", "maintain", "assign", "configure", "partner", "control tab"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Master Data`;
+          const createTcode = obj?.tcodeMap?.create || "Standard Master Maintenance T-Code";
+
+          return {
+            title: `${target} Maintenance (${ctx.effectiveModule})`,
+            approach: ctx.isS4
+              ? `Maintain ${target} attributes via ${createTcode}${obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, verifying prerequisite configuration codes (such as Trading Partner IDs on the Control tab) in test/QA first.`
+              : `Maintain ${target} attributes via ${createTcode}, verifying prerequisite configuration codes and field-status rules in test/QA first.`,
+            steps: [
+              `1. Open Master Maintenance: Launch ${createTcode}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} and load the target record in Change mode.`,
+              "2. Verify Prerequisite Configuration: Confirm required codes (e.g., Trading Partner ID, company/org assignments, or BP roles) exist in test/QA configuration.",
+              `3. Apply & Verify on 1 Record: Update "${ctx.sig.primarySymptom}" on 1 test record, save, and verify the persisted attribute on the master record.`,
+              "4. Check Downstream Impact: Confirm intercompany elimination, document splitting, or account determination behavior before rolling out broadly."
+            ],
+            risks: [
+              "Do not assign intercompany/trading-partner attributes to unrelated external counterparties—verify consolidation and elimination scope first.",
+              ctx.isS4
+                ? "Classic customer/vendor T-codes redirect to BP in S/4HANA—confirm required BP roles and screen field groups."
+                : "Verify field-status group rules and transport dependencies before modifying live master data."
+            ]
+          };
+        }
+      },
+      {
+        id: "POST_DOCUMENT",
+        label: "Document & Journal Posting",
+        keywords: ["post", "journal", "entry", "manual document", "fb50", "f-02", "fpe1", "voucher"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Accounting Document`;
+          const postFlow = obj?.tcodeMap?.post || "FB50 / F-02 (Verify: FB03, Reverse: FB08)";
+
+          return {
+            title: `${target} Posting Guide (${ctx.effectiveModule})`,
+            approach: `Execute the posting via ${postFlow}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, verifying open posting periods (OB52) and account/subledger assignment rules in test/QA first.`,
+            steps: [
+              `1. Open Entry Transaction: Launch ${postFlow.split("(")[0].trim()}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} and enter header fields (Document Date, Posting Date, Company Code, Document Type).`,
+              "2. Validate Controls: Confirm open posting periods (OB52) and required cost center, profit center, tax code, or main/sub-transaction assignments.",
+              `3. Post & Inspect in QA: Post 1 test document for "${ctx.sig.primarySymptom}" and inspect the generated accounting/subledger lines and balances.`,
+              "4. Confirm Reversal & Reconciliation: Verify standard reversal procedures and period-end reconciliation before posting in production."
+            ],
+            risks: [
+              "Do not post manual journals directly to reconciliation accounts unless explicitly authorized and reconciled.",
+              "Confirm document splitting, tax derivation, and approval workflows in your target landscape before live posting."
+            ]
+          };
+        }
+      }
+    ];
+
+    function resolveIntentAndObject(ctx) {
       const { lower, modUpper, mode } = ctx;
-      const entries = Object.values(SAP_KNOWLEDGE);
 
-      const keywordHit = entries.find(entry => entry.keywords.some(kw => lower.includes(kw)));
-      if (keywordHit) return keywordHit;
-
-      if (mode === "process") {
-        const moduleHit = entries.find(entry => entry.modules.includes(modUpper));
-        if (moduleHit) return moduleHit;
+      let bestObj = null;
+      let bestObjScore = 0;
+      for (const obj of Object.values(OBJECT_DOMAINS)) {
+        let score = 0;
+        for (const kw of obj.keywords) {
+          if (lower.includes(kw)) score += 10 + kw.length;
+        }
+        if (obj.modules.includes(modUpper)) score += 6;
+        if (score > bestObjScore) {
+          bestObjScore = score;
+          bestObj = obj;
+        }
       }
 
-      return null;
+      let bestIntent = null;
+      let bestIntentScore = 0;
+      for (const intent of ACTION_INTENTS) {
+        let score = 0;
+        for (const kw of intent.keywords) {
+          if (lower.includes(kw)) score += 10 + kw.length;
+        }
+        if (score > bestIntentScore) {
+          bestIntentScore = score;
+          bestIntent = intent;
+        }
+      }
+
+      if (!bestIntent && mode === "process" && bestObj) {
+        if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
+        else if (bestObj === OBJECT_DOMAINS.FICA_CONTRACT || bestObj === OBJECT_DOMAINS.GL_ACCOUNT) bestIntent = ACTION_INTENTS.find(i => i.id === "POST_DOCUMENT");
+        else bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
+      }
+
+      return { obj: bestObjScore > 0 ? bestObj : null, intent: bestIntent };
     }
 
     function findMatchingKbNotes(effectiveModule, rawText) {
@@ -747,38 +840,35 @@ RULES:
       const isS4 = landLower.includes("s/4hana");
 
       const ctx = { mode, landscape, effectiveModule, lower, modUpper, isEcc, isS4, sig, rawText };
-      const cap = resolveSapCapability(ctx);
+      const { obj, intent } = resolveIntentAndObject(ctx);
       const kbMatches = findMatchingKbNotes(effectiveModule, rawText);
 
       if (mode === "process") {
-        const bestApproach = cap
-          ? cap.buildApproach(ctx)
-          : `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`;
-
-        const executionSteps = cap
-          ? cap.buildSteps(ctx)
-          : [
-              `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line or configuration fields.`,
-              "2. Check relevant periods, master prerequisites, and authorization/validation rules in a test or QA client before making changes.",
-              `3. Run 1 test case for "${sig.primarySymptom}" and inspect the resulting document, master record, or balance impact.`,
-              "4. Review reversal/correction steps and reconciliation checks before repeating in production."
-            ];
-
-        const risksToAvoid = cap
-          ? cap.buildRisks(ctx)
-          : [
-              `Do not execute directly in production without verifying prerequisites, controls, and reversal/correction steps for ${effectiveModule}.`,
-              isEcc
-                ? "Verify classic SAP GUI transaction availability and custom enhancements in your ECC 6.0 client."
-                : isS4
-                  ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability in your target release."
-                  : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
-            ];
+        const synthesized = intent
+          ? intent.applies(obj, ctx)
+          : {
+              title: `Process Execution Plan (${effectiveModule})`,
+              approach: `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`,
+              steps: [
+                `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line or configuration fields.`,
+                "2. Check relevant periods, master prerequisites, and authorization/validation rules in a test or QA client before making changes.",
+                `3. Run 1 test case for "${sig.primarySymptom}" and inspect the resulting document, master record, or balance impact.`,
+                "4. Review reversal/correction steps and reconciliation checks before repeating in production."
+              ],
+              risks: [
+                `Do not execute directly in production without verifying prerequisites, controls, and reversal/correction steps for ${effectiveModule}.`,
+                isEcc
+                  ? "Verify classic SAP GUI transaction availability and custom enhancements in your ECC 6.0 client."
+                  : isS4
+                    ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability in your target release."
+                    : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
+              ]
+            };
 
         const sections = [
-          { heading: "Best Recommended Approach", items: [bestApproach] },
-          { heading: "Execution Steps & Verification", items: executionSteps },
-          { heading: "Key Risks to Avoid", items: risksToAvoid }
+          { heading: "Best Recommended Approach", items: [synthesized.approach] },
+          { heading: "Execution Steps & Verification", items: synthesized.steps },
+          { heading: "Key Risks to Avoid", items: synthesized.risks }
         ];
 
         if (kbMatches.length) {
@@ -790,23 +880,24 @@ RULES:
 
         return {
           mode: "process",
-          title: cap ? `${cap.label} (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
+          title: synthesized.title,
           module: effectiveModule,
           landscape: effectiveLandscape,
           hasDriftWarning,
           sections,
           closure: [
             `Symptom: ${sig.primarySymptom}`,
-            `Best Approach: ${bestApproach} (${effectiveLandscape}).`,
+            `Best Approach: ${synthesized.approach} (${effectiveLandscape}).`,
             `Status: Ready for test-client execution and verification.`
           ].join("\n")
         };
       }
 
+      const tcodeHints = obj ? Object.values(obj.tcodeMap).slice(0, 3).join(" | ") : "";
       const primaryFix = sig.hasVariance
         ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Suppressing or widening tolerance limits masks real over-billing or GR/IR discrepancies."
-        : cap
-          ? `Best Fix: Address "${sig.primarySymptom}" via ${cap.label} (${cap.tcodes.join(", ")}) at its upstream data/configuration root cause rather than bypassing checks or altering tables directly.`
+        : obj
+          ? `Best Fix: Address "${sig.primarySymptom}" at its ${obj.label} root cause (${tcodeHints}) rather than bypassing checks or altering tables directly.`
           : `Best Fix: Address "${sig.primarySymptom}" at its upstream data/configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
 
       const secondaryNote = sig.hasCommunityConflict
@@ -816,7 +907,7 @@ RULES:
       const diagnosticItems = [
         "Compare posted GR quantities/amounts, open PO quantities, and incoming invoice lines for the blocked item.",
         "Verify active tolerance key settings for the company code/plant and check whether price/quantity variance came from unit price, exchange rate, or partial delivery.",
-        cap ? `Check shared ${cap.label} prerequisites/transactions (${cap.tcodes.join(", ")}) in test/QA before applying changes.` : "Confirm the fix in QA/test first and check transport or period-control dependencies."
+        obj ? `Inspect ${obj.label} prerequisites and transactions (${tcodeHints}) in test/QA before applying changes.` : "Confirm the fix in QA/test first and check transport or period-control dependencies."
       ];
 
       const sections = [
