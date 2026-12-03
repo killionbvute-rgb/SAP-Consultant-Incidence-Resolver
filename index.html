@@ -335,4 +335,557 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 12px;
-      font-family: var(--
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">SAP</div>
+        <div>
+          <h1>SAP Consultant Co-Pilot</h1>
+          <p>Incident Triage &amp; Natural-Language Process Navigation Prototype</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
+        <button id="openPromptBtn">System Prompt</button>
+        <button id="openSettingsBtn">API Key</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LEFT COLUMN: INPUT -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. Ticket or Process Input</span>
+        <span id="detectedModeBadge" class="mode-badge">Mode: Auto</span>
+      </div>
+
+      <div class="samples">
+        <button type="button" class="pill" id="sampleAssetsBtn">Sample 1: 1,000 iPhone 16 Assets (Process)</button>
+        <button type="button" class="pill" id="sampleIncidentBtn">Sample 2: MM/FI Invoice Block (Incident)</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="modeSelect">Workflow Mode</label>
+          <select id="modeSelect">
+            <option value="auto">Auto-Detect (Incident vs. Process)</option>
+            <option value="incident">Incident Triage (Notes + Community)</option>
+            <option value="process">Process Guide (How-To / Navigation)</option>
+          </select>
+        </div>
+        <div>
+          <label for="landscapeSelect">Target SAP Landscape</label>
+          <select id="landscapeSelect">
+            <option value="">Not specified (Flag if missing)</option>
+            <option value="SAP S/4HANA On-Premise / Private Cloud">SAP S/4HANA On-Premise / Private Cloud</option>
+            <option value="SAP S/4HANA Cloud Public Edition">SAP S/4HANA Cloud Public Edition</option>
+            <option value="SAP ECC 6.0">SAP ECC 6.0</option>
+            <option value="SAP BTP / Integration">SAP BTP / Integration</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="moduleInput">Module / Component</label>
+          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, MM-IV, SD-SLS, BTP" />
+        </div>
+        <div>
+          <label for="sourceHintSelect">Source Provenance Note</label>
+          <select id="sourceHintSelect">
+            <option value="Mixed (SAP For Me + SAP Community)">Mixed (SAP For Me + SAP Community)</option>
+            <option value="SAP For Me (Notes / KBAs)">SAP For Me (Notes / KBAs)</option>
+            <option value="SAP Community Threads">SAP Community Threads</option>
+            <option value="Process Navigation Request">Process Navigation Request</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="promptInput">Error Log, Note/Community Snippets, or "How-To" Request</label>
+        <textarea id="promptInput" placeholder="Paste an SAP error/log and Community/Note snippets, or describe a task like: 'I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.'"></textarea>
+      </div>
+
+      <div class="submit-bar">
+        <span class="status-note" id="statusNote">Ready — runs structured local co-pilot or live Gemini API when configured.</span>
+        <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: OUTPUT -->
+    <section class="card" id="outputCard">
+      <div class="card-title">
+        <span>2. Structured Co-Pilot Output</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="success" id="saveKbBtn" disabled>Save to KB</button>
+          <button type="button" id="copyClosureBtn" disabled>Copy Closure</button>
+        </div>
+      </div>
+
+      <div id="outputContainer">
+        <div class="section-box">
+          <h3>How to Test</h3>
+          <p>Click <strong>Sample 1</strong> to test natural-language process navigation (<em>1,000 iPhone 16 assets</em>), click <strong>Sample 2</strong> to test incident triage across SAP For Me and SAP Community threads, or enter your own scenario on the left.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VERIFIED KB MODAL -->
+  <div class="drawer-backdrop" id="kbModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>Verified Knowledge Base (Local Browser Storage)</span>
+        <button type="button" id="closeKbBtn">Close</button>
+      </div>
+      <input id="kbSearch" type="text" placeholder="Filter saved resolutions by keyword or module..." style="margin-bottom:12px;" />
+      <div id="kbList"></div>
+    </div>
+  </div>
+
+  <!-- SYSTEM PROMPT MODAL -->
+  <div class="drawer-backdrop" id="promptModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>Co-Pilot System Prompt</span>
+        <button type="button" id="closePromptBtn">Close</button>
+      </div>
+      <pre class="prompt-pre" id="systemPromptText"></pre>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+  <div class="drawer-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>Gemini API Key (Optional)</span>
+        <button type="button" id="closeSettingsBtn">Close</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted);">
+        Leave blank to use the built-in deterministic SAP co-pilot simulator, or paste a Gemini API key to call <code>gemini-2.5-flash</code> directly from your browser. Keys are stored only in <code>localStorage</code>.
+      </p>
+      <label for="apiKeyInput">Gemini API Key</label>
+      <input id="apiKeyInput" type="password" placeholder="AIza..." style="margin-bottom:12px;" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="clearKeyBtn">Clear Key</button>
+        <button type="button" class="primary" id="saveKeyBtn">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `You are an expert SAP Troubleshooting & Process Co-Pilot assisting SAP consultants with live client incidents and natural-language process requests.
+
+CORE RULES:
+1. Never invent SAP Note numbers, KBA numbers, T-codes, BAdIs, function modules, or tables not present in user input or verified context.
+2. Flag missing or mismatched SAP product/release/deployment context (e.g., S/4HANA On-Premise vs. Public Cloud, ECC 6.0, BTP).
+3. Treat official SAP Notes/KBAs as higher authority than SAP Community workarounds; label provenance clearly.
+4. Highlight prerequisites, transport/regression risks, and post-change verification before execution.
+
+DUAL-MODE STRUCTURE:
+- For incidents/errors: Landscape & Context Check; Synthesized Resolution Path (Primary Fix + Alternative); Thread Conflicts & Watchouts; One-Click Ticket Closure Summary.
+- For how-to/process requests: Assumptions & Design Choices; Recommended Approach & Navigation; Step-by-Step Execution Guide; Next Steps & Pitfalls + Closure Summary.`;
+
+    const STORAGE_KB_KEY = "sap_copilot_verified_kb_v1";
+    const STORAGE_API_KEY = "sap_copilot_gemini_key_v1";
+
+    let latestStructuredResult = null;
+
+    const els = {
+      modeSelect: document.getElementById("modeSelect"),
+      landscapeSelect: document.getElementById("landscapeSelect"),
+      moduleInput: document.getElementById("moduleInput"),
+      sourceHintSelect: document.getElementById("sourceHintSelect"),
+      promptInput: document.getElementById("promptInput"),
+      detectedModeBadge: document.getElementById("detectedModeBadge"),
+      statusNote: document.getElementById("statusNote"),
+      runBtn: document.getElementById("runBtn"),
+      outputContainer: document.getElementById("outputContainer"),
+      saveKbBtn: document.getElementById("saveKbBtn"),
+      copyClosureBtn: document.getElementById("copyClosureBtn"),
+      kbCount: document.getElementById("kbCount"),
+      kbModal: document.getElementById("kbModal"),
+      kbList: document.getElementById("kbList"),
+      kbSearch: document.getElementById("kbSearch"),
+      promptModal: document.getElementById("promptModal"),
+      systemPromptText: document.getElementById("systemPromptText"),
+      settingsModal: document.getElementById("settingsModal"),
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      sampleAssetsBtn: document.getElementById("sampleAssetsBtn"),
+      sampleIncidentBtn: document.getElementById("sampleIncidentBtn")
+    };
+
+    els.systemPromptText.textContent = SYSTEM_PROMPT;
+
+    function detectMode(text, selectedMode) {
+      if (selectedMode !== "auto") return selectedMode;
+      const lower = (text || "").toLowerCase();
+      const processSignals = [
+        "how do i", "how can i", "walk me through", "create ", "set up ", "configure ",
+        "similar assets", "step-by-step", "guide me", "process for"
+      ];
+      const incidentSignals = [
+        "error", "dump", "short dump", "failed", "blocked", "exception", "note ",
+        "kba", "community", "issue", "not posting", "mismatch"
+      ];
+      const pScore = processSignals.filter(s => lower.includes(s)).length;
+      const iScore = incidentSignals.filter(s => lower.includes(s)).length;
+      return pScore > iScore ? "process" : "incident";
+    }
+
+    function getKbItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KB_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveKbItems(items) {
+      localStorage.setItem(STORAGE_KB_KEY, JSON.stringify(items));
+      els.kbCount.textContent = String(items.length);
+    }
+
+    function renderKbList(filter = "") {
+      const items = getKbItems();
+      const q = filter.trim().toLowerCase();
+      const filtered = q
+        ? items.filter(i =>
+            (i.title || "").toLowerCase().includes(q) ||
+            (i.module || "").toLowerCase().includes(q) ||
+            (i.closure || "").toLowerCase().includes(q)
+          )
+        : items;
+
+      if (!filtered.length) {
+        els.kbList.innerHTML = `<p style="font-size:13px; color:var(--muted);">No saved resolutions match yet.</p>`;
+        return;
+      }
+
+      els.kbList.innerHTML = filtered.map(item => `
+        <div class="kb-item">
+          <div class="kb-item-head">
+            <span>${escapeHtml(item.title)}</span>
+            <span class="mode-badge">${escapeHtml(item.module || "General")}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin:4px 0;">${escapeHtml(item.landscape || "Landscape not set")} · ${escapeHtml(item.savedAt)}</div>
+          <div class="closure-box">${escapeHtml(item.closure)}</div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
+      const effectiveLandscape = landscape || "MISSING — Confirm SAP product, release, and deployment (S/4HANA On-Prem/Cloud vs. ECC)";
+      const effectiveModule = mod.trim() || (mode === "process" ? "FI-AA (Asset Accounting)" : "Unspecified Module");
+      const hasDriftWarning = !landscape;
+
+      if (mode === "process") {
+        const isPhoneAssetExample = rawText.toLowerCase().includes("iphone") || rawText.toLowerCase().includes("1000") || rawText.toLowerCase().includes("asset");
+        const primaryTitle = isPhoneAssetExample
+          ? "Create 1,000 Individual Main Asset Master Records (Tracked Hardware)"
+          : "Structured Process & Navigation Blueprint";
+
+        const steps = isPhoneAssetExample ? [
+          "Confirm asset class (e.g., low-value or IT hardware asset class), company code, and number range assignment.",
+          "Choose creation method: standard asset creation with number of similar assets / subnumber options for small-to-moderate batches, or a structured mass/migration template (such as S/4HANA Migration Cockpit / mass upload tools) when loading 1,000 records with distinct serial/IMEI or inventory attributes.",
+          "Populate General data (description, serial/inventory ID), Time-dependent assignments (cost center, plant/location, responsible person), and Depreciation areas (useful life, depreciation key, start date).",
+          "Test with 2–3 pilot assets first, verify master fields and depreciation terms, then execute the full batch.",
+          "Post acquisition value/capitalization in a separate accounting/purchasing step (PO/GR/invoice or asset acquisition posting) so asset values and depreciation start as expected."
+        ] : [
+          "Confirm target SAP release, module, and business process variant before executing changes in a non-production client.",
+          "Locate the relevant Fiori app or transaction/IMG path for your release and verify user authorizations.",
+          "Execute on 1–2 test records first and inspect resulting accounting/master documents.",
+          "Document the verified navigation steps and transport/configuration dependencies for reuse."
+        ];
+
+        const closure = [
+          `Symptom: Consultant requested walkthrough to execute process: "${rawText.slice(0, 90).replace(/\n/g, " ")}"`,
+          `Root Cause / Design Choice: Clarified master-data vs. value-posting separation and batch creation approach (${effectiveModule}).`,
+          `Verified Fix & Reference: Guided through structured pre-checks, pilot run (2-3 items), and downstream posting (${effectiveLandscape}).`
+        ].join("\n");
+
+        return {
+          mode: "process",
+          title: primaryTitle,
+          module: effectiveModule,
+          landscape: effectiveLandscape,
+          hasDriftWarning,
+          sections: [
+            {
+              heading: "1. Assumptions & Key Design Choices",
+              items: [
+                `Target Landscape: ${effectiveLandscape}`,
+                `Module: ${effectiveModule}`,
+                `Assumed Design Choice: Creating individual main asset master records so each unit can carry distinct tracking/serial/inventory or cost-center attributes, rather than lumping 1,000 items into a single unsegmented asset.`,
+                `Master Data vs. Posting: Asset master creation sets up the record; actual acquisition cost and depreciation start depend on the linked acquisition/posting step.`
+              ]
+            },
+            {
+              heading: "2. Recommended Approach & Navigation",
+              items: [
+                `Source Context: ${sourceHint}`,
+                `Approach: Use SAP's standard asset creation / mass-creation capabilities for similar records when attributes are uniform, or a structured mass-load / migration object when 1,000 items require per-unit identifiers (such as serial/IMEI numbers or specific cost centers/locations).`,
+                `Verify exact Fiori app names or T-codes (such as AS01 / mass asset tools) against your client's active S/4HANA or ECC release and authorization role.`
+              ]
+            },
+            {
+              heading: "3. Step-by-Step Execution Guide",
+              items: steps
+            },
+            {
+              heading: "4. Next Steps & Pitfalls",
+              items: [
+                "Pitfall 1 — Skipping a pilot: Always test 2–3 records first to catch mandatory field errors, number range gaps, or wrong depreciation keys before creating 1,000.",
+                "Pitfall 2 — Expecting acquisition value from master creation alone: Confirm how capitalization/acquisition entry is triggered in your client's P2P / FI-AA flow.",
+                "Pitfall 3 — Release mismatch: Confirm whether your landscape uses classic ECC transactions, S/4HANA Fiori apps, or Migration Cockpit templates."
+              ]
+            }
+          ],
+          closure
+        };
+      }
+
+      const closure = [
+        `Symptom: ${rawText.split("\n")[0].slice(0, 110) || "SAP incident reported"}`,
+        `Root Cause: Synthesized from provided ${sourceHint}; verify exact release/note applicability before applying.`,
+        `Verified Fix & Reference: Follow Primary Fix after checking landscape alignment (${effectiveLandscape}) and testing in QA.`
+      ].join("\n");
+
+      return {
+        mode: "incident",
+        title: `Incident Triage — ${effectiveModule}`,
+        module: effectiveModule,
+        landscape: effectiveLandscape,
+        hasDriftWarning,
+        sections: [
+          {
+            heading: "1. Landscape & Context Check",
+            items: [
+              `Target System: ${effectiveLandscape}`,
+              `Module / Component: ${effectiveModule}`,
+              `Source Provenance: ${sourceHint} — official SAP Notes/KBAs take precedence over Community workarounds; never apply unverified Note/T-code numbers not present in your sources.`
+            ]
+          },
+          {
+            heading: "2. Synthesized Resolution Path",
+            items: [
+              `Primary Fix (Highest Confidence): Extract the exact error code/message and check official SAP Note/KBA guidance or standard configuration/master-data root cause referenced in your input before altering system tables or suppressing messages.`,
+              `Alternative Workaround (Community / Edge Case): Only use a Community workaround if it matches your exact SAP release and includes a clear rollback/remediation plan.`
+            ]
+          },
+          {
+            heading: "3. Thread Conflicts & Watchouts",
+            items: [
+              "Watch out for older ECC answers mixed with S/4HANA data model or Fiori/configuration changes.",
+              "Check transport dependencies, open posting periods, authorizations, and downstream FI/MM/SD impacts before moving changes to production."
+            ]
+          }
+        ],
+        closure
+      };
+    }
+
+    function renderResult(res) {
+      latestStructuredResult = res;
+      els.saveKbBtn.disabled = false;
+      els.copyClosureBtn.disabled = false;
+      els.detectedModeBadge.textContent = res.mode === "process" ? "Mode: Process Guide" : "Mode: Incident Triage";
+
+      const driftBanner = res.hasDriftWarning
+        ? `<div style="margin-bottom:10px;"><span class="warn-badge">Release / Landscape Not Specified — Verify S/4HANA vs. ECC Context</span></div>`
+        : "";
+
+      const sectionsHtml = res.sections.map(sec => `
+        <div class="section-box">
+          <h3>${escapeHtml(sec.heading)}</h3>
+          <ul>
+            ${sec.items.map(it => `<li>${escapeHtml(it)}</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+
+      const closureHtml = `
+        <div class="section-box">
+          <h3>One-Click Ticket Closure Summary (Draft)</h3>
+          <div class="closure-box" id="closureText">${escapeHtml(res.closure)}</div>
+        </div>
+      `;
+
+      els.outputContainer.innerHTML = driftBanner + sectionsHtml + closureHtml;
+    }
+
+    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText) {
+      const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+      if (!apiKey) return null;
+
+      const userPrompt = [
+        `Requested Mode: ${mode}`,
+        `Target Landscape: ${landscape || "Not specified"}`,
+        `Module: ${mod || "Not specified"}`,
+        `Source Provenance: ${sourceHint}`,
+        `Input:\n${rawText}`
+      ].join("\n");
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }]
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Gemini API error (${response.status})`);
+      }
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!text) throw new Error("Empty response from Gemini API");
+
+      return {
+        mode,
+        title: mode === "process" ? `Process Guide — ${mod || "SAP"}` : `Incident Triage — ${mod || "SAP"}`,
+        module: mod || "SAP",
+        landscape: landscape || "Not specified",
+        hasDriftWarning: !landscape,
+        sections: [
+          {
+            heading: "Co-Pilot Response (Gemini 2.5 Flash)",
+            items: text.split("\n").map(line => line.trim()).filter(Boolean)
+          }
+        ],
+        closure: `Symptom: ${rawText.split("\n")[0].slice(0, 100)}\nRoot Cause: See co-pilot analysis above.\nVerified Fix & Reference: Verify in non-production system before transport.`
+      };
+    }
+
+    els.runBtn.addEventListener("click", async () => {
+      const rawText = els.promptInput.value.trim();
+      if (!rawText) {
+        els.statusNote.textContent = "Please enter a problem description, error/thread notes, or a process request first.";
+        return;
+      }
+
+      const mode = detectMode(rawText, els.modeSelect.value);
+      const landscape = els.landscapeSelect.value;
+      const mod = els.moduleInput.value;
+      const sourceHint = els.sourceHintSelect.value;
+
+      els.runBtn.disabled = true;
+      els.statusNote.textContent = "Synthesizing guidance...";
+
+      try {
+        const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText);
+        if (liveResult) {
+          renderResult(liveResult);
+          els.statusNote.textContent = "Generated via Gemini API.";
+        } else {
+          const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
+          renderResult(simResult);
+          els.statusNote.textContent = "Generated in offline prototype mode (add a Gemini API key in top-right for live AI).";
+        }
+      } catch (err) {
+        const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
+        renderResult(fallback);
+        els.statusNote.textContent = `Live API fallback (${err.message}). Showing structured prototype output.`;
+      } finally {
+        els.runBtn.disabled = false;
+      }
+    });
+
+    els.sampleAssetsBtn.addEventListener("click", () => {
+      els.modeSelect.value = "process";
+      els.moduleInput.value = "FI-AA";
+      els.sourceHintSelect.value = "Process Navigation Request";
+      els.promptInput.value = "I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.";
+      els.detectedModeBadge.textContent = "Mode: Process Guide";
+    });
+
+    els.sampleIncidentBtn.addEventListener("click", () => {
+      els.modeSelect.value = "incident";
+      els.moduleInput.value = "MM-IV / FI";
+      els.sourceHintSelect.value = "Mixed (SAP For Me + SAP Community)";
+      els.promptInput.value =
+        "Invoice blocked for price/quantity variance after partial goods receipt.\n" +
+        "Community Thread A suggests suppressing tolerance limit in config.\n" +
+        "SAP Note snippet mentions checking tolerance keys and valuation/PO history alignment first.";
+      els.detectedModeBadge.textContent = "Mode: Incident Triage";
+    });
+
+    els.saveKbBtn.addEventListener("click", () => {
+      if (!latestStructuredResult) return;
+      const items = getKbItems();
+      items.unshift({
+        id: Date.now(),
+        title: latestStructuredResult.title,
+        module: latestStructuredResult.module,
+        landscape: latestStructuredResult.landscape,
+        closure: latestStructuredResult.closure,
+        savedAt: new Date().toLocaleString()
+      });
+      saveKbItems(items);
+      els.statusNote.textContent = "Saved resolution to local Verified KB.";
+    });
+
+    els.copyClosureBtn.addEventListener("click", async () => {
+      const closureEl = document.getElementById("closureText");
+      if (!closureEl) return;
+      try {
+        await navigator.clipboard.writeText(closureEl.textContent);
+        els.statusNote.textContent = "Ticket closure summary copied to clipboard.";
+      } catch {
+        els.statusNote.textContent = "Select and copy the closure text manually.";
+      }
+    });
+
+    // Modals
+    document.getElementById("openKbBtn").addEventListener("click", () => {
+      renderKbList(els.kbSearch.value);
+      els.kbModal.classList.add("open");
+    });
+    document.getElementById("closeKbBtn").addEventListener("click", () => els.kbModal.classList.remove("open"));
+    els.kbSearch.addEventListener("input", () => renderKbList(els.kbSearch.value));
+
+    document.getElementById("openPromptBtn").addEventListener("click", () => els.promptModal.classList.add("open"));
+    document.getElementById("closePromptBtn").addEventListener("click", () => els.promptModal.classList.remove("open"));
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      els.apiKeyInput.value = localStorage.getItem(STORAGE_API_KEY) || "";
+      els.settingsModal.classList.add("open");
+    });
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => els.settingsModal.classList.remove("open"));
+
+    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+      localStorage.setItem(STORAGE_API_KEY, els.apiKeyInput.value.trim());
+      els.settingsModal.classList.remove("open");
+      els.statusNote.textContent = "Saved Gemini API key in local browser storage.";
+    });
+
+    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_API_KEY);
+      els.apiKeyInput.value = "";
+      els.statusNote.textContent = "Cleared stored API key.";
+    });
+
+    // Init
+    saveKbItems(getKbItems());
+  </script>
+</body>
+</html>
