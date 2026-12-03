@@ -525,14 +525,16 @@ RULES:
     };
 
     let latestStructuredResult = null;
-    els.systemPromptText.textContent = SYSTEM_PROMPT;
+    if (els.systemPromptText) {
+      els.systemPromptText.textContent = SYSTEM_PROMPT;
+    }
 
     function detectMode(rawText, selectedMode) {
       if (selectedMode === "incident" || selectedMode === "process") {
         return selectedMode;
       }
       const lower = rawText.toLowerCase();
-      const processSignals = ["create ", "how to", "walk me through", "onboard", "migrate", "1000", "similar assets", "process"];
+      const processSignals = ["create ", "how to", "walk me through", "onboard", "migrate", "1000", "similar assets", "process", "post a manual"];
       const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception"];
       const pScore = processSignals.filter(k => lower.includes(k)).length;
       const iScore = incidentSignals.filter(k => lower.includes(k)).length;
@@ -554,12 +556,43 @@ RULES:
 
     function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
-      const effectiveModule = mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
+      const effectiveModule = (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
       const hasDriftWarning = !landscape;
       const sig = extractErrorSignals(rawText);
 
       if (mode === "process") {
-        const isBatchAssets = rawText.toLowerCase().includes("1000") || rawText.toLowerCase().includes("similar assets") || rawText.toLowerCase().includes("iphone");
+        const lower = rawText.toLowerCase();
+        const isBatchAssets =
+          lower.includes("1000") ||
+          lower.includes("similar assets") ||
+          lower.includes("iphone") ||
+          lower.includes("fixed asset") ||
+          effectiveModule.toUpperCase() === "FI-AA";
+
+        const executionSteps = isBatchAssets
+          ? [
+              "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
+              "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
+              "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
+              "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
+            ]
+          : [
+              `1. Confirm required document/transaction parameters (company code, posting date, document type, main/sub-transactions or account assignment) for ${effectiveModule}.`,
+              "2. Verify open posting periods and account/business-partner/contract-account assignment rules in a test or QA client first.",
+              `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
+              "4. Review approval/authorization or reconciliation requirements before repeating in production."
+            ];
+
+        const risksToAvoid = isBatchAssets
+          ? [
+              "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
+              "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
+            ]
+          : [
+              `Do not post directly in production without verifying open posting periods, tax/GL/subledger derivation, and reversal/correction steps for ${effectiveModule}.`,
+              "Confirm landscape-specific UI/transaction availability (Fiori app vs. classic GUI transaction) before documenting the final procedure."
+            ];
+
         return {
           mode: "process",
           title: isBatchAssets ? `Batch Asset Creation Blueprint (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
@@ -577,19 +610,11 @@ RULES:
             },
             {
               heading: "Execution Steps & Verification",
-              items: [
-                "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
-                "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
-                "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-                "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
-              ]
+              items: executionSteps
             },
             {
               heading: "Key Risks to Avoid",
-              items: [
-                "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-                "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
-              ]
+              items: risksToAvoid
             }
           ],
           closure: [
@@ -655,60 +680,6 @@ RULES:
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-  function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
-  const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
-  const effectiveModule = mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
-  const hasDriftWarning = !landscape;
-  const sig = extractErrorSignals(rawText);
-
-  if (mode === "process") {
-    const lower = rawText.toLowerCase();
-    const isBatchAssets =
-      lower.includes("1000") ||
-      lower.includes("similar assets") ||
-      lower.includes("iphone") ||
-      lower.includes("fixed asset") ||
-      effectiveModule.toUpperCase() === "FI-AA";
-
-    const executionSteps = isBatchAssets
-      ? [
-          "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
-          "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
-          "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-          "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
-        ]
-      : [
-          `1. Confirm required document/transaction parameters (company code, posting date, document type, main/sub-transactions or account assignment) for ${effectiveModule}.`,
-          "2. Verify open posting periods and account/business-partner/contract-account assignment rules in a test or QA client first.",
-          `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
-          "4. Review approval/authorization or reconciliation requirements before repeating in production."
-        ];
-
-    const risksToAvoid = isBatchAssets
-      ? [
-          "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-          "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
-        ]
-      : [
-          `Do not post directly in production without verifying open posting periods, tax/GL/subledger derivation, and reversal/correction steps for ${effectiveModule}.`,
-          "Confirm landscape-specific UI/transaction availability (Fiori app vs. classic GUI transaction) before documenting the final procedure."
-        ];
-
-    return {
-      mode: "process",
-      title: isBatchAssets ? `Batch Asset Creation Blueprint (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
-      module: effectiveModule,
-      landscape: effectiveLandscape,
-      hasDriftWarning,
-      sections: [
-        {
-          heading: "Best Recommended Approach",
-          items: [
-            isBatchAssets
-              ? "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow."
-              : `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`
-          ]
-        },
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -717,12 +688,6 @@ RULES:
             contents: [{ parts: [{ text: userPrompt }] }],
             generationConfig: { responseMimeType: "application/json" }
           })
-          heading: "Execution Steps & Verification",
-          items: executionSteps
-        },
-        {
-          heading: "Key Risks to Avoid",
-          items: risksToAvoid
         }
       );
 
@@ -737,7 +702,7 @@ RULES:
       return {
         mode,
         title: parsed.title || `Co-Pilot Guidance (${mod || "SAP"})`,
-        module: mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA"),
+        module: (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA"),
         landscape: landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)",
         hasDriftWarning: !landscape,
         sections: Array.isArray(parsed.sections) ? parsed.sections : [],
@@ -799,7 +764,9 @@ RULES:
 
     function saveKbItems(items) {
       localStorage.setItem(STORAGE_KB_KEY, JSON.stringify(items));
-      els.kbCount.textContent = String(items.length);
+      if (els.kbCount) {
+        els.kbCount.textContent = String(items.length);
+      }
     }
 
     function renderKbList(filter = "") {
@@ -826,16 +793,8 @@ RULES:
         </div>
       `).join("");
     }
-      ],
-      closure: [
-        `Symptom: ${sig.primarySymptom}`,
-        `Best Approach: Standard ${effectiveModule} process with pilot validation prior to full execution (${effectiveLandscape}).`,
-        `Status: Ready for test-client execution and verification.`
-      ].join("\n")
-    };
-  }
 
-    els.runBtn.addEventListener("click", async () => {
+    els.runBtn?.addEventListener("click", async () => {
       const rawText = els.promptInput.value.trim();
       if (!rawText) {
         els.statusNote.textContent = "Please enter a problem description, error/thread notes, or a process request first.";
@@ -869,15 +828,16 @@ RULES:
       }
     });
 
-    els.sampleAssetsBtn.addEventListener("click", () => {
+    els.sampleAssetsBtn?.addEventListener("click", () => {
       els.modeSelect.value = "process";
       els.moduleInput.value = "FI-AA";
       els.sourceHintSelect.value = "Process Navigation Request";
       els.promptInput.value = "I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.";
       els.detectedModeBadge.textContent = "Mode: Process Guide";
+      els.statusNote.textContent = "Loaded Sample 1 (Process). Click Generate Co-Pilot Guidance to run.";
     });
 
-    els.sampleIncidentBtn.addEventListener("click", () => {
+    els.sampleIncidentBtn?.addEventListener("click", () => {
       els.modeSelect.value = "incident";
       els.moduleInput.value = "MM-IV / FI";
       els.sourceHintSelect.value = "Mixed (SAP For Me + SAP Community)";
@@ -886,9 +846,10 @@ RULES:
         "Community Thread A suggests suppressing tolerance limit in config.\n" +
         "SAP Note snippet mentions checking tolerance keys and valuation/PO history alignment first.";
       els.detectedModeBadge.textContent = "Mode: Incident Triage";
+      els.statusNote.textContent = "Loaded Sample 2 (Incident). Click Generate Co-Pilot Guidance to run.";
     });
 
-    els.saveKbBtn.addEventListener("click", () => {
+    els.saveKbBtn?.addEventListener("click", () => {
       if (!latestStructuredResult) return;
       const items = getKbItems();
       items.unshift({
@@ -903,7 +864,7 @@ RULES:
       els.statusNote.textContent = "Saved resolution to local Verified KB.";
     });
 
-    els.copyClosureBtn.addEventListener("click", async () => {
+    els.copyClosureBtn?.addEventListener("click", async () => {
       const closureEl = document.getElementById("closureText");
       if (!closureEl) return;
       try {
@@ -914,36 +875,34 @@ RULES:
       }
     });
 
-    // Modals
-    document.getElementById("openKbBtn").addEventListener("click", () => {
+    document.getElementById("openKbBtn")?.addEventListener("click", () => {
       renderKbList(els.kbSearch.value);
       els.kbModal.classList.add("open");
     });
-    document.getElementById("closeKbBtn").addEventListener("click", () => els.kbModal.classList.remove("open"));
-    els.kbSearch.addEventListener("input", () => renderKbList(els.kbSearch.value));
+    document.getElementById("closeKbBtn")?.addEventListener("click", () => els.kbModal.classList.remove("open"));
+    els.kbSearch?.addEventListener("input", () => renderKbList(els.kbSearch.value));
 
-    document.getElementById("openPromptBtn").addEventListener("click", () => els.promptModal.classList.add("open"));
-    document.getElementById("closePromptBtn").addEventListener("click", () => els.promptModal.classList.remove("open"));
+    document.getElementById("openPromptBtn")?.addEventListener("click", () => els.promptModal.classList.add("open"));
+    document.getElementById("closePromptBtn")?.addEventListener("click", () => els.promptModal.classList.remove("open"));
 
-    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+    document.getElementById("openSettingsBtn")?.addEventListener("click", () => {
       els.apiKeyInput.value = localStorage.getItem(STORAGE_API_KEY) || "";
       els.settingsModal.classList.add("open");
     });
-    document.getElementById("closeSettingsBtn").addEventListener("click", () => els.settingsModal.classList.remove("open"));
+    document.getElementById("closeSettingsBtn")?.addEventListener("click", () => els.settingsModal.classList.remove("open"));
 
-    document.getElementById("saveKeyBtn").addEventListener("click", () => {
+    document.getElementById("saveKeyBtn")?.addEventListener("click", () => {
       localStorage.setItem(STORAGE_API_KEY, els.apiKeyInput.value.trim());
       els.settingsModal.classList.remove("open");
       els.statusNote.textContent = "Saved Gemini API key in local browser storage.";
     });
 
-    document.getElementById("clearKeyBtn").addEventListener("click", () => {
+    document.getElementById("clearKeyBtn")?.addEventListener("click", () => {
       localStorage.removeItem(STORAGE_API_KEY);
       els.apiKeyInput.value = "";
       els.statusNote.textContent = "Cleared stored API key.";
     });
 
-    // Init
     saveKbItems(getKbItems());
   </script>
 </body>
