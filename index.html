@@ -560,53 +560,97 @@ RULES:
       const hasDriftWarning = !landscape;
       const sig = extractErrorSignals(rawText);
 
-      if (mode === "process") {
+     if (mode === "process") {
         const lower = rawText.toLowerCase();
+        const modUpper = effectiveModule.toUpperCase();
+
         const isBatchAssets =
           lower.includes("1000") ||
           lower.includes("similar assets") ||
           lower.includes("iphone") ||
           lower.includes("fixed asset") ||
-          effectiveModule.toUpperCase() === "FI-AA";
+          modUpper === "FI-AA";
 
-        const executionSteps = isBatchAssets
-          ? [
-              "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
-              "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
-              "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-              "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
-            ]
-          : [
-              `1. Confirm required document/transaction parameters (company code, posting date, document type, main/sub-transactions or account assignment) for ${effectiveModule}.`,
-              "2. Verify open posting periods and account/business-partner/contract-account assignment rules in a test or QA client first.",
-              `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
-              "4. Review approval/authorization or reconciliation requirements before repeating in production."
-            ];
+        const isGlJournal =
+          modUpper === "FI-GL" ||
+          lower.includes("journal") ||
+          lower.includes("g/l") ||
+          lower.includes("gl account");
 
-        const risksToAvoid = isBatchAssets
-          ? [
-              "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-              "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
-            ]
-          : [
-              `Do not post directly in production without verifying open posting periods, tax/GL/subledger derivation, and reversal/correction steps for ${effectiveModule}.`,
-              "Confirm landscape-specific UI/transaction availability (Fiori app vs. classic GUI transaction) before documenting the final procedure."
-            ];
+        const isFicaManualDoc =
+          modUpper === "FI-CA" ||
+          modUpper === "FICA" ||
+          lower.includes("contract account") ||
+          lower.includes("business partner") ||
+          (lower.includes("manual document") && (modUpper.includes("CA") || lower.includes("fica")));
+
+        let title = `Process Execution Plan (${effectiveModule})`;
+        let bestApproach = `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`;
+        let executionSteps = [
+          `1. Identify the standard transaction or Fiori app for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line parameters (company code, posting date, document type, account/partner assignment).`,
+          "2. Check open posting periods and authorization/validation rules in a test or QA client before entering live data.",
+          `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
+          "4. Review approval, reversal/correction steps, and reconciliation rules before repeating in production."
+        ];
+        let risksToAvoid = [
+          `Do not post directly in production without verifying open posting periods, tax/account derivation, and reversal/correction steps for ${effectiveModule}.`,
+          "Confirm landscape-specific UI/transaction availability (S/4HANA Fiori app vs. classic GUI transaction) before documenting the final procedure."
+        ];
+
+        if (isBatchAssets) {
+          title = `Batch Asset Creation Blueprint (${effectiveModule})`;
+          bestApproach =
+            "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow.";
+          executionSteps = [
+            "1. Open AS01 (Create Asset Master Record) on 1 pilot asset to validate asset class, company code, number range interval, and depreciation key/useful life (or use AS11 for sub-numbers).",
+            "2. Prepare the batch/mass input file or migration template with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
+            "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
+            "4. Complete the acquisition/capitalization posting (such as PO/GR/MIRO or acquisition posting) and verify asset balances and depreciation start dates."
+          ];
+          risksToAvoid = [
+            "Do not treat master record creation (AS01) alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
+            "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
+          ];
+        } else if (isGlJournal) {
+          title = `G/L Journal Entry Guide (${effectiveModule})`;
+          bestApproach =
+            "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting) in classic/S/4HANA GUI—or the Post General Journal Entries Fiori app on S/4HANA—with balanced debit/credit lines and verified posting period (OB52).";
+          executionSteps = [
+            "1. Open FB50 (or F-02 / Post General Journal Entries on S/4HANA) and enter Document Date, Posting Date, Company Code, and Document Type (such as SA for G/L account document, subject to your company code setup).",
+            "2. Confirm open posting periods in OB52 and check required cost center, profit center, or tax code assignments on each debit and credit line.",
+            `3. Simulate/park or post 1 test journal in QA/test for "${sig.primarySymptom}", then display it in FB03 to verify debit/credit balance, ledger postings, and account assignments.`,
+            "4. Confirm document reversal (FB08) and period-end reconciliation checks before posting in production."
+          ];
+          risksToAvoid = [
+            "Do not post manual G/L journals directly to controlled subledger or reconciliation accounts unless explicitly permitted and reconciled—verify account properties first.",
+            "Check whether your S/4HANA system enforces Universal Journal / extension ledger rules or Fiori workflows before posting."
+          ];
+        } else if (isFicaManualDoc) {
+          title = `Manual FI-CA Document Posting Guide (${effectiveModule})`;
+          bestApproach =
+            "Post the manual contract-accounting document via FPE1 (Create Document) in GUI/S/4HANA—or the corresponding FI-CA document app if configured—verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.";
+          executionSteps = [
+            "1. Open FPE1 (Create Document) and enter Document Date, Posting Date, Document Type, and Reconciliation Key (or confirm automatic reconciliation key assignment).",
+            "2. Enter the Business Partner and Contract Account, verify open posting periods/reconciliation key status, and assign the applicable Main and Sub-transactions plus tax/amount details.",
+            `3. Post 1 test document for "${sig.primarySymptom}" in a test/QA client and inspect it via FPE3 (Display Document) and FPL9 (Account Balance) to confirm subledger and G/L reconciliation.`,
+            "4. Verify reversal/clearing handling (such as FPE2 / reversal functions) and authorization roles before running in production."
+          ];
+          risksToAvoid = [
+            "Do not guess Main and Sub-transactions—verify valid combinations for your contract account type and tax/posting rules in a test system before production entry.",
+            "Confirm reconciliation key closing/transfer procedures so posted items are not stranded in open keys."
+          ];
+        }
 
         return {
           mode: "process",
-          title: isBatchAssets ? `Batch Asset Creation Blueprint (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
+          title,
           module: effectiveModule,
           landscape: effectiveLandscape,
           hasDriftWarning,
           sections: [
             {
               heading: "Best Recommended Approach",
-              items: [
-                isBatchAssets
-                  ? "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow."
-                  : `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`
-              ]
+              items: [bestApproach]
             },
             {
               heading: "Execution Steps & Verification",
@@ -619,7 +663,7 @@ RULES:
           ],
           closure: [
             `Symptom: ${sig.primarySymptom}`,
-            `Best Approach: Standard ${effectiveModule} process with pilot validation prior to full execution (${effectiveLandscape}).`,
+            `Best Approach: ${bestApproach} (${effectiveLandscape}).`,
             `Status: Ready for test-client execution and verification.`
           ].join("\n")
         };
