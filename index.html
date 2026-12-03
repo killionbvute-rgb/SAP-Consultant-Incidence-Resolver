@@ -102,9 +102,14 @@
       transition: 0.15s ease;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       border-color: var(--accent);
       background: #1f2d52;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     button.primary {
@@ -113,7 +118,7 @@
       color: #fff;
     }
 
-    button.primary:hover {
+    button.primary:hover:not(:disabled) {
       background: #2563eb;
     }
 
@@ -353,9 +358,9 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
-        <button id="openPromptBtn">System Prompt</button>
-        <button id="openSettingsBtn">API Key</button>
+        <button type="button" id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
+        <button type="button" id="openPromptBtn">System Prompt</button>
+        <button type="button" id="openSettingsBtn">API Key</button>
       </div>
     </div>
   </header>
@@ -483,7 +488,10 @@
   </div>
 
   <script>
-  const SYSTEM_PROMPT = `You are a senior SAP principal consultant acting as a high-signal incident & process co-pilot.
+    const STORAGE_API_KEY = "sap_copilot_gemini_key";
+    const STORAGE_KB_KEY = "sap_copilot_verified_kb";
+
+    const SYSTEM_PROMPT = `You are a senior SAP principal consultant acting as a high-signal incident & process co-pilot.
 Consultants do not want generic boilerplate or meta-advice—give the single best, most actionable resolution path first.
 
 RULES:
@@ -492,106 +500,272 @@ RULES:
 3. Prioritize official SAP Note/KBA logic and standard root causes over Community workarounds; explicitly state why a Community workaround is risky or subordinate when conflicting.
 4. Include concrete diagnostic checks (what to inspect in the document/system) and a copy-ready ticket closure summary.`;
 
-function extractErrorSignals(rawText) {
-  const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
-  const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
-  const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
-  const primarySymptom = lines[0] || "SAP incident reported";
-
-  const lower = rawText.toLowerCase();
-  const hasVariance = lower.includes("variance") || lower.includes("tolerance") || lower.includes("invoice") || lower.includes("goods receipt");
-  const hasCommunityConflict = lower.includes("community") && (lower.includes("note") || lower.includes("kba"));
-
-  return { uniqueCodes, primarySymptom, hasVariance, hasCommunityConflict };
-}
-
-function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
-  const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
-  const effectiveModule = mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
-  const hasDriftWarning = !landscape;
-  const sig = extractErrorSignals(rawText);
-
-  if (mode === "process") {
-    const isBatchAssets = rawText.toLowerCase().includes("1000") || rawText.toLowerCase().includes("similar assets") || rawText.toLowerCase().includes("iphone");
-    return {
-      mode: "process",
-      title: isBatchAssets ? `Batch Asset Creation Blueprint (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
-      module: effectiveModule,
-      landscape: effectiveLandscape,
-      hasDriftWarning,
-      sections: [
-        {
-          heading: "Best Recommended Approach",
-          items: [
-            isBatchAssets
-              ? "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow."
-              : `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`
-          ]
-        },
-        {
-          heading: "Execution Steps & Verification",
-          items: [
-            "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
-            "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
-            "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-            "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
-          ]
-        },
-        {
-          heading: "Key Risks to Avoid",
-          items: [
-            "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-            "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
-          ]
-        }
-      ],
-      closure: [
-        `Symptom: ${sig.primarySymptom}`,
-        `Best Approach: Standard ${effectiveModule} process with pilot validation prior to full execution (${effectiveLandscape}).`,
-        `Status: Ready for test-client execution and verification.`
-      ].join("\n")
+    const els = {
+      modeSelect: document.getElementById("modeSelect"),
+      landscapeSelect: document.getElementById("landscapeSelect"),
+      moduleInput: document.getElementById("moduleInput"),
+      sourceHintSelect: document.getElementById("sourceHintSelect"),
+      promptInput: document.getElementById("promptInput"),
+      detectedModeBadge: document.getElementById("detectedModeBadge"),
+      statusNote: document.getElementById("statusNote"),
+      runBtn: document.getElementById("runBtn"),
+      sampleAssetsBtn: document.getElementById("sampleAssetsBtn"),
+      sampleIncidentBtn: document.getElementById("sampleIncidentBtn"),
+      saveKbBtn: document.getElementById("saveKbBtn"),
+      copyClosureBtn: document.getElementById("copyClosureBtn"),
+      outputContainer: document.getElementById("outputContainer"),
+      kbCount: document.getElementById("kbCount"),
+      kbModal: document.getElementById("kbModal"),
+      kbSearch: document.getElementById("kbSearch"),
+      kbList: document.getElementById("kbList"),
+      promptModal: document.getElementById("promptModal"),
+      systemPromptText: document.getElementById("systemPromptText"),
+      settingsModal: document.getElementById("settingsModal"),
+      apiKeyInput: document.getElementById("apiKeyInput")
     };
-  }
 
-  const primaryFix = sig.hasVariance
-    ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Suppressing or widening tolerance limits masks real over-billing or GR/IR discrepancies."
-    : `Best Fix: Address "${sig.primarySymptom}" at its upstream data/configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
+    let latestStructuredResult = null;
+    els.systemPromptText.textContent = SYSTEM_PROMPT;
 
-  const secondaryNote = sig.hasCommunityConflict
-    ? "Why Deprioritize the Community Suggestion: Community workarounds that bypass checks or widen tolerances can introduce audit, GR/IR clearing, or posting-period issues—align with the Note/KBA root-cause check first."
-    : "Fallback Option: Only apply a workaround if standard root-cause alignment does not clear the block, and document an exact reversal plan.";
-
-  return {
-    mode: "incident",
-    title: `Actionable Resolution — ${effectiveModule}`,
-    module: effectiveModule,
-    landscape: effectiveLandscape,
-    hasDriftWarning,
-    sections: [
-      {
-        heading: "Best Resolution Path (Prioritized)",
-        items: [
-          primaryFix,
-          sig.uniqueCodes.length ? `Detected Error/Reference Codes in Input: ${sig.uniqueCodes.join(", ")}` : "No explicit SAP error code string detected in pasted text—paste the exact message ID/number if available for tighter matching.",
-          secondaryNote
-        ]
-      },
-      {
-        heading: "Concrete Diagnostic Checks",
-        items: [
-          "Compare posted GR quantities/amounts, open PO quantities, and incoming invoice lines for the blocked item.",
-          "Verify active tolerance key settings for the company code/plant and check whether price/quantity variance came from unit price, exchange rate, or partial delivery.",
-          "Confirm the fix in QA/test first and check transport or period-control dependencies."
-        ]
+    function detectMode(rawText, selectedMode) {
+      if (selectedMode === "incident" || selectedMode === "process") {
+        return selectedMode;
       }
-    ],
-    closure: [
-      `Symptom: ${sig.primarySymptom}`,
-      `Root Cause & Best Fix: ${primaryFix}`,
-      `Landscape: ${effectiveLandscape}`
-    ].join("\n")
-  };
-}
+      const lower = rawText.toLowerCase();
+      const processSignals = ["create ", "how to", "walk me through", "onboard", "migrate", "1000", "similar assets", "process"];
+      const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception"];
+      const pScore = processSignals.filter(k => lower.includes(k)).length;
+      const iScore = incidentSignals.filter(k => lower.includes(k)).length;
+      return pScore > iScore ? "process" : "incident";
+    }
+
+    function extractErrorSignals(rawText) {
+      const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
+      const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
+      const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
+      const primarySymptom = lines[0] || "SAP incident reported";
+
+      const lower = rawText.toLowerCase();
+      const hasVariance = lower.includes("variance") || lower.includes("tolerance") || lower.includes("invoice") || lower.includes("goods receipt");
+      const hasCommunityConflict = lower.includes("community") && (lower.includes("note") || lower.includes("kba"));
+
+      return { uniqueCodes, primarySymptom, hasVariance, hasCommunityConflict };
+    }
+
+    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
+      const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
+      const effectiveModule = mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
+      const hasDriftWarning = !landscape;
+      const sig = extractErrorSignals(rawText);
+
+      if (mode === "process") {
+        const isBatchAssets = rawText.toLowerCase().includes("1000") || rawText.toLowerCase().includes("similar assets") || rawText.toLowerCase().includes("iphone");
+        return {
+          mode: "process",
+          title: isBatchAssets ? `Batch Asset Creation Blueprint (${effectiveModule})` : `Process Execution Plan (${effectiveModule})`,
+          module: effectiveModule,
+          landscape: effectiveLandscape,
+          hasDriftWarning,
+          sections: [
+            {
+              heading: "Best Recommended Approach",
+              items: [
+                isBatchAssets
+                  ? "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow."
+                  : `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`
+              ]
+            },
+            {
+              heading: "Execution Steps & Verification",
+              items: [
+                "1. Validate asset class, company code, number range interval, and depreciation key/useful life on 1 pilot asset.",
+                "2. Prepare the batch/mass input file with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
+                "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
+                "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
+              ]
+            },
+            {
+              heading: "Key Risks to Avoid",
+              items: [
+                "Do not treat master record creation alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
+                "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
+              ]
+            }
+          ],
+          closure: [
+            `Symptom: ${sig.primarySymptom}`,
+            `Best Approach: Standard ${effectiveModule} process with pilot validation prior to full execution (${effectiveLandscape}).`,
+            `Status: Ready for test-client execution and verification.`
+          ].join("\n")
+        };
+      }
+
+      const primaryFix = sig.hasVariance
+        ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Suppressing or widening tolerance limits masks real over-billing or GR/IR discrepancies."
+        : `Best Fix: Address "${sig.primarySymptom}" at its upstream data/configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
+
+      const secondaryNote = sig.hasCommunityConflict
+        ? "Why Deprioritize the Community Suggestion: Community workarounds that bypass checks or widen tolerances can introduce audit, GR/IR clearing, or posting-period issues—align with the Note/KBA root-cause check first."
+        : "Fallback Option: Only apply a workaround if standard root-cause alignment does not clear the block, and document an exact reversal plan.";
+
+      return {
+        mode: "incident",
+        title: `Actionable Resolution — ${effectiveModule}`,
+        module: effectiveModule,
+        landscape: effectiveLandscape,
+        hasDriftWarning,
+        sections: [
+          {
+            heading: "Best Resolution Path (Prioritized)",
+            items: [
+              primaryFix,
+              sig.uniqueCodes.length ? `Detected Error/Reference Codes in Input: ${sig.uniqueCodes.join(", ")}` : "No explicit SAP error code string detected in pasted text—paste the exact message ID/number if available for tighter matching.",
+              secondaryNote
+            ]
+          },
+          {
+            heading: "Concrete Diagnostic Checks",
+            items: [
+              "Compare posted GR quantities/amounts, open PO quantities, and incoming invoice lines for the blocked item.",
+              "Verify active tolerance key settings for the company code/plant and check whether price/quantity variance came from unit price, exchange rate, or partial delivery.",
+              "Confirm the fix in QA/test first and check transport or period-control dependencies."
+            ]
+          }
+        ],
+        closure: [
+          `Symptom: ${sig.primarySymptom}`,
+          `Root Cause & Best Fix: ${primaryFix}`,
+          `Landscape: ${effectiveLandscape}`
+        ].join("\n")
+      };
+    }
+
+    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText) {
+      const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
+      if (!apiKey) return null;
+
+      const userPrompt = [
+        `Mode: ${mode}`,
+        `Target Landscape: ${landscape || "Not specified"}`,
+        `Module/Component: ${mod || "Not specified"}`,
+        `Source Provenance: ${sourceHint}`,
+        `Input:\n${rawText}`,
+        `\nReturn strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
+      ].join("\n");
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ parts: [{ text: userPrompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = JSON.parse(text);
+
+      return {
+        mode,
+        title: parsed.title || `Co-Pilot Guidance (${mod || "SAP"})`,
+        module: mod.trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA"),
+        landscape: landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)",
+        hasDriftWarning: !landscape,
+        sections: Array.isArray(parsed.sections) ? parsed.sections : [],
+        closure: parsed.closure || ""
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderResult(result) {
+      latestStructuredResult = result;
+      els.detectedModeBadge.textContent = result.mode === "process" ? "Mode: Process Guide" : "Mode: Incident Triage";
+
+      const sectionsHtml = result.sections.map(sec => `
+        <div class="section-box">
+          <h3>${escapeHtml(sec.heading)}</h3>
+          <ul>
+            ${(sec.items || []).map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
+
+      const driftHtml = result.hasDriftWarning
+        ? `<span class="warn-badge">Landscape Unverified</span>`
+        : `<span class="mode-badge">${escapeHtml(result.landscape)}</span>`;
+
+      els.outputContainer.innerHTML = `
+        <div class="section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong>${escapeHtml(result.title)}</strong>
+            ${driftHtml}
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:6px;">Module: ${escapeHtml(result.module)} · ${escapeHtml(result.landscape)}</p>
+        </div>
+        ${sectionsHtml}
+        <div class="section-box">
+          <h3>Ticket Closure Summary</h3>
+          <div class="closure-box" id="closureText">${escapeHtml(result.closure)}</div>
+        </div>
+      `;
+
+      els.saveKbBtn.disabled = false;
+      els.copyClosureBtn.disabled = false;
+    }
+
+    function getKbItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KB_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveKbItems(items) {
+      localStorage.setItem(STORAGE_KB_KEY, JSON.stringify(items));
+      els.kbCount.textContent = String(items.length);
+    }
+
+    function renderKbList(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const items = getKbItems().filter(it =>
+        !q ||
+        (it.title || "").toLowerCase().includes(q) ||
+        (it.module || "").toLowerCase().includes(q) ||
+        (it.closure || "").toLowerCase().includes(q)
+      );
+
+      if (!items.length) {
+        els.kbList.innerHTML = `<p style="font-size:13px; color:var(--muted);">No saved resolutions match yet.</p>`;
+        return;
+      }
+
+      els.kbList.innerHTML = items.map(it => `
+        <div class="kb-item">
+          <div class="kb-item-head">
+            <span>${escapeHtml(it.title)} (${escapeHtml(it.module)})</span>
+            <span style="font-size:11px; color:var(--muted); font-weight:400;">${escapeHtml(it.savedAt || "")}</span>
+          </div>
+          <div class="closure-box">${escapeHtml(it.closure)}</div>
+        </div>
+      `).join("");
+    }
 
     els.runBtn.addEventListener("click", async () => {
       const rawText = els.promptInput.value.trim();
