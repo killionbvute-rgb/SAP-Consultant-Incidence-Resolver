@@ -560,9 +560,12 @@ RULES:
       const hasDriftWarning = !landscape;
       const sig = extractErrorSignals(rawText);
 
-     if (mode === "process") {
+    if (mode === "process") {
         const lower = rawText.toLowerCase();
         const modUpper = effectiveModule.toUpperCase();
+        const landLower = effectiveLandscape.toLowerCase();
+        const isEcc = landLower.includes("ecc 6.0") || landLower.includes("ecc");
+        const isS4 = landLower.includes("s/4hana");
 
         const isBatchAssets =
           lower.includes("1000") ||
@@ -587,48 +590,65 @@ RULES:
         let title = `Process Execution Plan (${effectiveModule})`;
         let bestApproach = `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`;
         let executionSteps = [
-          `1. Identify the standard transaction or Fiori app for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line parameters (company code, posting date, document type, account/partner assignment).`,
+          `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line parameters (company code, posting date, document type, account/partner assignment).`,
           "2. Check open posting periods and authorization/validation rules in a test or QA client before entering live data.",
           `3. Post 1 test entry for "${sig.primarySymptom}" and inspect the generated document, accounting/subledger lines, and balances.`,
           "4. Review approval, reversal/correction steps, and reconciliation rules before repeating in production."
         ];
         let risksToAvoid = [
           `Do not post directly in production without verifying open posting periods, tax/account derivation, and reversal/correction steps for ${effectiveModule}.`,
-          "Confirm landscape-specific UI/transaction availability (S/4HANA Fiori app vs. classic GUI transaction) before documenting the final procedure."
+          isEcc
+            ? "Verify classic SAP GUI transaction availability and custom Z-enhancements/validations in your ECC 6.0 client before running batch or live postings."
+            : isS4
+              ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and extension-ledger rules in your target release."
+              : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
         ];
 
         if (isBatchAssets) {
           title = `Batch Asset Creation Blueprint (${effectiveModule})`;
-          bestApproach =
-            "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow.";
+          bestApproach = isEcc
+            ? "Create individual asset master records using AS01 / LSMW or mass-creation templates (rather than a single bulk asset) so each unit retains distinct tracking/serial/cost-center data, then post acquisition values through standard ECC asset/MM-FI flows."
+            : isS4
+              ? "Create individual asset master records using AS01 or SAP S/4HANA Migration Cockpit / mass-creation templates so each unit retains distinct tracking/serial/cost-center data, then post acquisition values through standard capitalization flows."
+              : "Create individual asset master records using a mass-creation / migration template (rather than a single bulk asset) so each unit can retain distinct tracking/serial/cost-center data, then post acquisition values through the standard P2P / asset capitalization flow.";
           executionSteps = [
             "1. Open AS01 (Create Asset Master Record) on 1 pilot asset to validate asset class, company code, number range interval, and depreciation key/useful life (or use AS11 for sub-numbers).",
-            "2. Prepare the batch/mass input file or migration template with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
+            isEcc
+              ? "2. Prepare the batch/mass input file (for LSMW or mass upload/template) with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable)."
+              : "2. Prepare the batch/mass input file or migration template with required master and time-dependent fields (cost center, plant/location, serial/inventory ID if applicable).",
             "3. Load 2–3 pilot records first and verify master data + depreciation terms before running the full set.",
-            "4. Complete the acquisition/capitalization posting (such as PO/GR/MIRO or acquisition posting) and verify asset balances and depreciation start dates."
+            "4. Complete the acquisition/capitalization posting and verify asset balances and depreciation start dates."
           ];
           risksToAvoid = [
             "Do not treat master record creation (AS01) alone as financial capitalization—confirm how PO/GR/invoice or acquisition postings populate asset values in your landscape.",
-            "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic ECC transactions before building templates."
+            isEcc
+              ? "Confirm ECC 6.0 classic asset transactions, depreciation area settings, and LSMW/batch object mappings before loading bulk data."
+              : "Confirm whether your system uses S/4HANA Fiori/Migration Cockpit tools or classic GUI transactions before building templates."
           ];
         } else if (isGlJournal) {
           title = `G/L Journal Entry Guide (${effectiveModule})`;
-          bestApproach =
-            "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting) in classic/S/4HANA GUI—or the Post General Journal Entries Fiori app on S/4HANA—with balanced debit/credit lines and verified posting period (OB52).";
+          bestApproach = isEcc
+            ? "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting) in SAP ECC 6.0 GUI with balanced debit/credit lines and a verified open posting period (OB52)."
+            : isS4
+              ? "Enter the journal entry via FB50 / F-02 in GUI or the Post General Journal Entries Fiori app on S/4HANA with balanced debit/credit lines and a verified open posting period (OB52)."
+              : "Enter the journal entry via FB50 (Enter G/L Account Document) or F-02 (General Posting)—or Post General Journal Entries on S/4HANA—with balanced debit/credit lines and verified posting period (OB52).";
           executionSteps = [
-            "1. Open FB50 (or F-02 / Post General Journal Entries on S/4HANA) and enter Document Date, Posting Date, Company Code, and Document Type (such as SA for G/L account document, subject to your company code setup).",
+            `1. Open FB50 (or F-02${isS4 ? " / Post General Journal Entries on S/4HANA" : ""}) and enter Document Date, Posting Date, Company Code, and Document Type (such as SA for G/L account document, subject to your company code setup).`,
             "2. Confirm open posting periods in OB52 and check required cost center, profit center, or tax code assignments on each debit and credit line.",
             `3. Simulate/park or post 1 test journal in QA/test for "${sig.primarySymptom}", then display it in FB03 to verify debit/credit balance, ledger postings, and account assignments.`,
             "4. Confirm document reversal (FB08) and period-end reconciliation checks before posting in production."
           ];
           risksToAvoid = [
             "Do not post manual G/L journals directly to controlled subledger or reconciliation accounts unless explicitly permitted and reconciled—verify account properties first.",
-            "Check whether your S/4HANA system enforces Universal Journal / extension ledger rules or Fiori workflows before posting."
+            isEcc
+              ? "Verify classic FI/CO posting rules, special G/L indicators, and parallel ledger postings in ECC 6.0 before posting live entries."
+              : "Check whether your S/4HANA system enforces Universal Journal / extension ledger rules or Fiori workflows before posting."
           ];
         } else if (isFicaManualDoc) {
           title = `Manual FI-CA Document Posting Guide (${effectiveModule})`;
-          bestApproach =
-            "Post the manual contract-accounting document via FPE1 (Create Document) in GUI/S/4HANA—or the corresponding FI-CA document app if configured—verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.";
+          bestApproach = isEcc
+            ? "Post the manual contract-accounting document via FPE1 (Create Document) in SAP ECC 6.0 GUI, verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first."
+            : "Post the manual contract-accounting document via FPE1 (Create Document) in GUI/S/4HANA—or the corresponding FI-CA app if configured—verifying Business Partner, Contract Account, Document Type, and Main/Sub-transactions first.";
           executionSteps = [
             "1. Open FPE1 (Create Document) and enter Document Date, Posting Date, Document Type, and Reconciliation Key (or confirm automatic reconciliation key assignment).",
             "2. Enter the Business Partner and Contract Account, verify open posting periods/reconciliation key status, and assign the applicable Main and Sub-transactions plus tax/amount details.",
