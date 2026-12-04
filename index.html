@@ -158,6 +158,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .row {
@@ -271,6 +272,17 @@
       border: 1px solid rgba(59, 130, 246, 0.35);
     }
 
+    .track-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
     .warn-badge {
       display: inline-block;
       font-size: 11px;
@@ -366,7 +378,7 @@
         <div class="brand-badge">SAP</div>
         <div>
           <h1>SAP Consultant Co-Pilot</h1>
-          <p>Direct Synthesis Triage, Guided Walkthroughs &amp; Cutover Planning</p>
+          <p>Direct Synthesis Triage, Guided Walkthroughs &amp; Greenfield / Brownfield Cutover</p>
         </div>
       </div>
       <div class="header-actions">
@@ -382,13 +394,17 @@
     <section class="card">
       <div class="card-title">
         <span>1. Problem, Process or Cutover Scope</span>
-        <span id="detectedModeBadge" class="mode-badge">Mode: Auto</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span id="detectedModeBadge" class="mode-badge">Mode: Auto</span>
+          <span id="detectedTrackBadge" class="track-badge" style="display:none;">Track: Auto</span>
+        </div>
       </div>
 
       <div class="samples">
         <button type="button" class="pill" id="sampleAssetsBtn">Sample 1: 1,000 Similar Assets (Process)</button>
         <button type="button" class="pill" id="sampleIncidentBtn">Sample 2: MM/FI Invoice Block (Incident)</button>
-        <button type="button" class="pill" id="sampleCutoverBtn">Sample 3: FI-GL / FI-AP Cutover (Cutover)</button>
+        <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield Cutover (TB &amp; Open Items)</button>
+        <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield Conversion (ECC to S/4HANA)</button>
       </div>
 
       <div class="row">
@@ -402,6 +418,17 @@
           </select>
         </div>
         <div>
+          <label for="cutoverTrackSelect">Cutover Track (When Cutover Applies)</label>
+          <select id="cutoverTrackSelect">
+            <option value="auto">Auto-Detect (Greenfield vs. Brownfield)</option>
+            <option value="greenfield">Greenfield (New Implementation &amp; TB/Open Items)</option>
+            <option value="brownfield">Brownfield (System Conversion / ECC to S/4HANA)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
           <label for="landscapeSelect">Target SAP Landscape</label>
           <select id="landscapeSelect">
             <option value="">Not specified (Flag if missing)</option>
@@ -411,31 +438,29 @@
             <option value="SAP BTP / Integration">SAP BTP / Integration</option>
           </select>
         </div>
-      </div>
-
-      <div class="row">
         <div>
           <label for="moduleInput">Module / Component</label>
           <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-AR, FI-CA, MM-IV, CO" />
         </div>
-        <div>
-          <label for="sourceHintSelect">Synthesis Mode</label>
-          <select id="sourceHintSelect">
-            <option value="Direct Synthesis (No External Docs Needed)">Direct Synthesis (No External Docs Needed)</option>
-            <option value="Guided Implementation Walkthrough">Guided Implementation Walkthrough</option>
-            <option value="Cutover & PM Handoff Scope">Cutover &amp; PM Handoff Scope</option>
-            <option value="Error Code / Dump Triage">Error Code / Dump Triage</option>
-          </select>
-        </div>
+      </div>
+
+      <div>
+        <label for="sourceHintSelect">Synthesis Mode</label>
+        <select id="sourceHintSelect" style="margin-bottom:12px;">
+          <option value="Direct Synthesis (No External Docs Needed)">Direct Synthesis (No External Docs Needed)</option>
+          <option value="Guided Implementation Walkthrough">Guided Implementation Walkthrough</option>
+          <option value="Cutover &amp; PM Handoff Scope">Cutover &amp; PM Handoff Scope</option>
+          <option value="Error Code / Dump Triage">Error Code / Dump Triage</option>
+        </select>
       </div>
 
       <div>
         <label for="promptInput">Describe What You Need to Implement, Fix, or Cut Over</label>
-        <textarea id="promptInput" placeholder="Describe the issue, task, or cutover scope directly—no external notes or snippets required. Example: 'Go-live cutover for FI-GL, FI-AP open items, and FI-AA balances' or 'I want to configure payment terms.'"></textarea>
+        <textarea id="promptInput" placeholder="Describe the issue, task, or cutover scope directly—no external notes or snippets required. Example: 'Simplification item check /SDF/RC_START_CHECK errors', 'FINS_MIG_STATUS conversion errors', or 'Greenfield cutover for TB & open items.'"></textarea>
       </div>
 
       <div class="submit-bar">
-        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, resolutions &amp; cutover plans directly.</span>
+        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, resolutions &amp; Greenfield/Brownfield cutover plans.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
       </div>
     </section>
@@ -453,12 +478,12 @@
       <div id="outputContainer">
         <div class="section-box">
           <h3>Direct Execution &amp; Cutover Synthesis</h3>
-          <p>Enter any SAP task, configuration need, incident, or cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff item.</p>
+          <p>Enter any SAP task, configuration need, incident, conversion check, or Greenfield/Brownfield cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff gate.</p>
         </div>
       </div>
 
       <div class="followup-bar" id="followupBar" style="display:none;">
-        <input id="followupInput" type="text" placeholder="Drill down on a step or cutover gate (e.g., 'What is the rollback path?' or 'Which checks block sign-off?')" />
+        <input id="followupInput" type="text" placeholder="Drill down on a step or cutover gate (e.g., 'What is the rollback path?' or 'Which TB/open-item checks block sign-off?')" />
         <button type="button" id="followupBtn">Drill Down</button>
       </div>
     </section>
@@ -511,26 +536,30 @@
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
 
     const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation & cutover coach.
-Consultants rely on you to walk them step-by-step through solving incidents, executing processes, or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
+Consultants rely on you to walk them step-by-step through solving incidents, executing processes, resolving S/4HANA conversion checks/migration errors, or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
 
 RULES:
-1. Synthesize a complete, self-contained resolution, process walkthrough, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
-2. For cutover planning requests, structure sequenced phases (Freeze & Readiness, Master/Setup & Prerequisites, Cutover Execution/Balances/Clearing, and Reconciliation/Rollback/PM Sign-Off) with explicit dependencies, rollback/reversal paths, and sign-off criteria that anchor the PM's master plan.
-3. Never fabricate fake SAP Note/KBA numbers. State concrete system checks (periods, transports, QA/test verification, reversal/reset paths, and reconciliation) rather than inventing a Note ID.
-4. Always include a copy-ready ticket or cutover handoff summary.`;
+1. Synthesize a complete, self-contained resolution, process walkthrough, conversion resolution, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
+2. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, and post-conversion balance/process checks) so the PM's master plan rests on accurate cutover gates.
+3. For S/4HANA conversion readiness and finance migration errors, provide dedicated guidance for Simplification Item Check (/SDF/RC_START_CHECK, blocking vs. warning/post-conversion/exemptable items) and FINS_MIG_STATUS / migration cockpit error triage (inspecting activity/message logs, fixing vs. accepting permitted errors, and resetting/repeating from the right step).
+4. Never fabricate fake SAP Note/KBA numbers. State concrete system checks (periods, transports, QA/test verification, reversal/reset paths, and reconciliation) rather than inventing a Note ID.
+5. Always include a copy-ready ticket or cutover handoff summary.`;
 
     const els = {
       modeSelect: document.getElementById("modeSelect"),
+      cutoverTrackSelect: document.getElementById("cutoverTrackSelect"),
       landscapeSelect: document.getElementById("landscapeSelect"),
       moduleInput: document.getElementById("moduleInput"),
       sourceHintSelect: document.getElementById("sourceHintSelect"),
       promptInput: document.getElementById("promptInput"),
       detectedModeBadge: document.getElementById("detectedModeBadge"),
+      detectedTrackBadge: document.getElementById("detectedTrackBadge"),
       statusNote: document.getElementById("statusNote"),
       runBtn: document.getElementById("runBtn"),
       sampleAssetsBtn: document.getElementById("sampleAssetsBtn"),
       sampleIncidentBtn: document.getElementById("sampleIncidentBtn"),
-      sampleCutoverBtn: document.getElementById("sampleCutoverBtn"),
+      sampleGreenfieldBtn: document.getElementById("sampleGreenfieldBtn"),
+      sampleBrownfieldBtn: document.getElementById("sampleBrownfieldBtn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
       copyClosureBtn: document.getElementById("copyClosureBtn"),
       outputContainer: document.getElementById("outputContainer"),
@@ -559,13 +588,21 @@ RULES:
         return selectedMode;
       }
       const lower = rawText.toLowerCase();
-      const cutoverSignals = ["cutover", "cut-over", "go-live", "go live", "pm plan", "project manager", "cutover plan", "migration window", "sign-off", "sign off"];
+      const cutoverSignals = [
+        "cutover", "cut-over", "go-live", "go live", "pm plan", "project manager",
+        "cutover plan", "migration window", "sign-off", "sign off", "greenfield",
+        "brownfield", "system conversion", "trial balance", "open items"
+      ];
       const processSignals = [
         "create ", "how to", "walk me through", "onboard", "migrate", "1000",
         "similar assets", "process", "post a manual", "define ", "configure ",
         "open posting", "clear open", "check vendor", "delete ", "reverse "
       ];
-      const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception", "stuck", "cannot post"];
+      const incidentSignals = [
+        "error", "blocked", "dump", "variance", "tolerance", "note", "community",
+        "failed", "exception", "stuck", "cannot post", "fins_mig_status",
+        "/sdf/rc_start_check", "rc_start_check", "simplification item", "consistency check"
+      ];
 
       const cScore = cutoverSignals.filter(k => lower.includes(k)).length;
       const pScore = processSignals.filter(k => lower.includes(k)).length;
@@ -573,6 +610,30 @@ RULES:
 
       if (cScore > 0 && cScore >= pScore && cScore >= iScore) return "cutover";
       return pScore > iScore ? "process" : "incident";
+    }
+
+    function detectCutoverTrack(rawText, selectedTrack, landscape) {
+      if (selectedTrack === "greenfield" || selectedTrack === "brownfield") {
+        return selectedTrack;
+      }
+      const lower = `${rawText || ""} ${landscape || ""}`.toLowerCase();
+      const brownfieldSignals = [
+        "brownfield", "system conversion", "ecc 6.0", "ecc to s/4", "ecc to s/4hana",
+        "upgrade", "sum", "readiness check", "simplification", "simplification item",
+        "/sdf/rc_start_check", "rc_start_check", "consistency check", "fins_mig_status",
+        "spdd", "spau", "atc"
+      ];
+      const greenfieldSignals = [
+        "greenfield", "new implementation", "from scratch", "trial balance", "tb",
+        "open items", "open ap", "open ar", "migration cockpit", "migration objects", "legacy cut-off", "legacy cutoff"
+      ];
+
+      const bScore = brownfieldSignals.filter(k => lower.includes(k)).length;
+      const gScore = greenfieldSignals.filter(k => lower.includes(k)).length;
+
+      if (bScore > gScore) return "brownfield";
+      if (gScore > bScore) return "greenfield";
+      return "greenfield";
     }
 
     function extractErrorSignals(rawText) {
@@ -632,7 +693,7 @@ RULES:
       GL_ACCOUNT: {
         label: "G/L Account & Ledger",
         modules: ["FI", "FI-GL"],
-        keywords: ["g/l", "gl account", "general ledger", "journal", "chart of accounts", "fs00", "fb50", "f-02", "fb03", "fb08", "obr2", "f-03", "fbl3n"],
+        keywords: ["g/l", "gl account", "general ledger", "journal", "chart of accounts", "fs00", "fb50", "f-02", "fb03", "fb08", "obr2", "f-03", "fbl3n", "trial balance", "tb"],
         tcodeMap: {
           create: "FS00 (Edit G/L Account Centrally)",
           post: "FB50 / F-02 (Verify: FB03, Reverse: FB08)",
@@ -709,6 +770,49 @@ RULES:
     };
 
     const ACTION_INTENTS = [
+      {
+        id: "SIMPLIFICATION_ITEM",
+        label: "S/4HANA Simplification Item Resolution",
+        keywords: [
+          "simplification item", "simplification items", "/sdf/rc_start_check",
+          "rc_start_check", "consistency check", "si-check", "si check"
+        ],
+        applies: (obj, ctx) => ({
+          title: `S/4HANA Simplification Item Check & Resolution (${ctx.effectiveModule})`,
+          approach: `Run and review /SDF/RC_START_CHECK in client 000 (or via SUM) for "${ctx.sig.primarySymptom}", separating conversion-blocking consistency errors from warnings, post-conversion items, or eligible exemptions before starting SUM conversion.`,
+          steps: [
+            "1. Run & Inspect /SDF/RC_START_CHECK: Execute /SDF/RC_START_CHECK (SA38/SE38 in client 000 or via SUM) and inspect the latest run results for relevance and consistency findings.",
+            "2. Triage Blocking Errors vs. Warnings: Prioritize items that block conversion (such as return code 7 consistency errors) ahead of non-blocking warnings or post-conversion tasks.",
+            "3. Remediate or Document Exemption: Fix underlying master/customizing/data issues in the appropriate client/transport, schedule post-conversion steps where applicable, or record a formal exemption only where the tool marks it as permitted.",
+            "4. Re-Run Check & Align with ATC / SPDD / SPAU: Re-run /SDF/RC_START_CHECK to confirm blocking items are resolved/exempted, and coordinate related custom code/modification checks (ATC / SPDD / SPAU) before PM cutover sign-off."
+          ],
+          risks: [
+            "Do not ignore conversion-blocking consistency errors in /SDF/RC_START_CHECK—SUM conversion can halt if unresolved blockers remain.",
+            "Treat exemptions as controlled exceptions with clear business/technical ownership, not a shortcut around mandatory data or period prerequisites."
+          ]
+        })
+      },
+      {
+        id: "CONVERSION_MIGRATION",
+        label: "S/4HANA Migration Monitor & Cockpit Error Resolution",
+        keywords: [
+          "fins_mig_status", "migration monitor", "migration cockpit",
+          "acdoca", "reset migration", "accept error", "migration step"
+        ],
+        applies: (obj, ctx) => ({
+          title: `Migration & FINS_MIG_STATUS Error Resolution (${ctx.effectiveModule})`,
+          approach: `Triage "${ctx.sig.primarySymptom}" in FINS_MIG_STATUS / migration cockpit by inspecting the exact error message details, classifying root cause (data, customizing/mapping, or program/Note), and either fixing or accepting as permitted before resetting and repeating the migration step.`,
+          steps: [
+            "1. Inspect Activity & Message Details: In FINS_MIG_STATUS (or the migration cockpit), drill into the failed activity and error details to capture the exact message number and affected scope.",
+            "2. Separate Fix vs. Accepted Error Path: Resolve root-cause data or customizing/mapping issues, or accept only errors that are valid to accept for the run/scenario (transporting accepted errors where required) rather than blindly accepting blockers.",
+            "3. Reset & Repeat Migration Activity: Reset and repeat from the affected activity step in sequence, then re-check logs and consistency/completeness status before PM cutover sign-off."
+          ],
+          risks: [
+            "Do not accept errors indiscriminately—accepting true data or balance inconsistencies can carry bad figures into ACDOCA or fail final migration checks.",
+            "Always reset and re-run from the proper activity step in sequence rather than skipping dependent steps."
+          ]
+        })
+      },
       {
         id: "DELETE_CLEANUP",
         label: "Deletion, Archiving & Number Range Governance",
@@ -1056,48 +1160,74 @@ RULES:
         .slice(0, 2);
     }
 
-    function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches) {
+    function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches, track) {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before cutover)";
       const scopeModules = extractScopeModules(rawText, mod);
       const modSummary = scopeModules.join(", ");
       const hasDriftWarning = !landscape;
       const objLabel = obj?.label || `${modSummary} Scope`;
-      const envRule = isS4
-        ? "Confirm S/4HANA migration cockpit/Fiori/GUI readiness, transport order, and ledger/posting period status before opening cutover."
-        : isEcc
-          ? "Confirm ECC 6.0 transport order, LSMW/batch readiness, and posting period/clearing status before opening cutover."
-          : "Confirm target release transport order, cutover window timing, and posting period controls before opening cutover.";
 
-      const sections = [
-        {
-          heading: "Phase 1 — Pre-Cutover Freeze & Readiness (PM Gate 1)",
-          items: [
-            `Scope & Freeze Gate (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze, and verify ${envRule}`,
-            "Period & Authorization Readiness: Confirm posting period controls (OBBO / OB52) and required user/role access in test/QA before cutover begins."
+      const sections = track === "brownfield"
+        ? [
+            {
+              heading: "Phase 1 — Pre-Conversion Readiness, Simplification & Freeze (Brownfield Gate 1)",
+              items: [
+                `Scope & Conversion Freeze (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze, run /SDF/RC_START_CHECK in client 000 (or via SUM) to separate blocking consistency errors from warnings/exemptions, and verify ${isS4 ? "target S/4HANA release readiness, simplification items, and Maintenance Planner / SUM prerequisites" : isEcc ? "ECC 6.0 source readiness, custom code/modification checks (ATC / SPDD / SPAU), and conversion prerequisites" : "source/target release readiness, simplification/custom code checks, and conversion prerequisites"}.`,
+                "Period & Lock Readiness: Confirm posting period controls (OBBO / OB52) and user/batch locks before entering the system conversion window."
+              ]
+            },
+            {
+              heading: "Phase 2 — Technical Conversion Execution (SUM / Migration Sequence) (Brownfield Gate 2)",
+              items: [
+                `Conversion Runbook (${modSummary}): Execute technical conversion / database & data conversion steps for "${sig.primarySymptom}" in sequence, logging phase timings, warnings, and errors.`,
+                "Custom Code & Modification Adjustments: Address custom code/dictionary adjustments (ATC / SPDD / SPAU) and confirm post-conversion technical health before functional cutover checks."
+              ]
+            },
+            {
+              heading: "Phase 3 — Post-Conversion Data, Migration Monitor & Subledger Checks (Brownfield Gate 3)",
+              items: [
+                `Converted Data & FINS_MIG_STATUS Verification (${modSummary}): Validate converted master data, open items, clearing status, posting period windows (OB52), and any FINS_MIG_STATUS / migration monitor steps (fixing vs. accepting permitted errors and resetting/repeating in sequence) rather than re-keying full legacy history from scratch.`,
+                "Exception & Reversal Handling: Document any conversion exceptions, period adjustments, or reversal/reset paths (e.g., FB08 / FBRA) with clear owners."
+              ]
+            },
+            {
+              heading: "Phase 4 — Balance Tie-Out, Rollback & PM Sign-Off (Brownfield Gate 4)",
+              items: [
+                `Post-Conversion Reconciliation (${modSummary}): Tie out converted G/L balances, subledger totals, and key business processes before confirming sign-off to the PM.`,
+                "PM Handoff & Contingency Gate: Record completed conversion gates, open exceptions, and rollback/contingency criteria in the handoff summary for the PM master cutover plan."
+              ]
+            }
           ]
-        },
-        {
-          heading: "Phase 2 — Master Data, Setup & Pilot Dry-Run (PM Gate 2)",
-          items: [
-            "Prerequisite & Master Dependency: Complete prerequisite configuration and master/partner records before loading open balances or cutover postings.",
-            "Pilot-First Validation: Dry-run 1–2 representative records/entries in QA/test first to verify field mapping, numbering, and downstream impact."
-          ]
-        },
-        {
-          heading: "Phase 3 — Cutover Execution, Balances & Clearing (PM Gate 3)",
-          items: [
-            `Sequenced Cutover Execution (${modSummary}): Execute cutover postings/loads for "${sig.primarySymptom}" in agreed sequence within the cutover window, logging batch IDs and document numbers.`,
-            "Clearing & Reversal Contingency: Keep reversal/reset steps (e.g., FB08 / FBRA) and open-item clearing checks ready for any rejected or mis-posted cutover items."
-          ]
-        },
-        {
-          heading: "Phase 4 — Reconciliation, Rollback & PM Sign-Off (PM Gate 4)",
-          items: [
-            `Reconciliation & Sign-Off Criteria: Reconcile cutover totals, open items, and subledger/G/L balances for ${modSummary} before confirming sign-off to the PM.`,
-            "PM Handoff & Exception Log: Record completed milestones, any deferred exceptions, and reversal/rollback owner in the Ticket Closure Summary for the PM master cutover plan."
-          ]
-        }
-      ];
+        : [
+            {
+              heading: "Phase 1 — Legacy Cut-Off, Freeze & TB/Open-Item Extraction (Greenfield Gate 1)",
+              items: [
+                `Legacy Cut-Off & Scope Lock (${modSummary} · ${objLabel}): Freeze legacy postings for "${sig.primarySymptom}", lock target configuration/transports, and extract legacy Trial Balance (TB) and open items at cut-off.`,
+                "Period & Target Readiness: Confirm target posting periods (OBBO / OB52), number ranges, and migration/load authorizations in QA/target before data migration starts."
+              ]
+            },
+            {
+              heading: "Phase 2 — Data Cleansing, Mapping & Pilot Migration Load (Greenfield Gate 2)",
+              items: [
+                "Cleansing & Prerequisite Order: Cleanse and map master data, open items, and opening balances—loading prerequisite master/org objects before transactional/open-item migration objects.",
+                "Pilot-First Load Validation: Run a pilot batch via migration tools / SAP S/4HANA Migration Cockpit on a subset first to verify field mapping, validation rules, and error handling."
+              ]
+            },
+            {
+              heading: "Phase 3 — Cutover Data Migration & Open-Item / Balance Posting (Greenfield Gate 3)",
+              items: [
+                `Full Cutover Load (${modSummary}): Execute master, open-item, and TB/opening balance loads for "${sig.primarySymptom}" in dependency order within the cutover window, logging batch IDs and rejected records.`,
+                "Correction & Reversal Readiness: Remediate rejected records cleanly and keep reversal/reset steps (e.g., FB08 / FBRA) ready—never leave partial or unverified loads."
+              ]
+            },
+            {
+              heading: "Phase 4 — Trial Balance, Open-Item Reconciliation & PM Sign-Off (Greenfield Gate 4)",
+              items: [
+                `TB & Open-Item Tie-Out (${modSummary}): Reconcile migrated G/L Trial Balance (TB), open AP/AR/subledger items, and record counts against legacy cut-off extracts before PM go-live sign-off.`,
+                "PM Handoff & Rollback Gate: Capture final TB/open-item tie-out status, any deferred items, and reversal/re-run contingency in the handoff summary for the PM master cutover plan."
+              ]
+            }
+          ];
 
       if (kbMatches.length) {
         sections.push({
@@ -1106,22 +1236,28 @@ RULES:
         });
       }
 
+      const trackLabel = track === "brownfield" ? "Brownfield (System Conversion)" : "Greenfield (New Implementation)";
+
       return {
         mode: "cutover",
-        title: `Cutover Plan & PM Handoff — ${modSummary}`,
+        cutoverTrack: track,
+        title: `Cutover Plan (${trackLabel}) — ${modSummary}`,
         module: modSummary,
         landscape: effectiveLandscape,
         hasDriftWarning,
         sections,
         closure: [
+          `Cutover Track: ${trackLabel}`,
           `Cutover Scope: ${sig.primarySymptom} (${modSummary})`,
           `Target Landscape: ${effectiveLandscape}`,
-          `PM Handoff Status: Phased freeze/readiness, master/pilot dry-run, sequenced cutover execution, and reconciliation/sign-off gates defined.`
+          track === "brownfield"
+            ? "PM Handoff Status: Simplification/readiness checks (/SDF/RC_START_CHECK), SUM conversion sequence, FINS_MIG_STATUS/data checks, and balance reconciliation/rollback gates defined."
+            : "PM Handoff Status: Legacy cut-off & TB/open-item extraction, cleansing & pilot load, sequenced migration load, and TB/open-item reconciliation & PM sign-off gates defined."
         ].join("\n")
       };
     }
 
-    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
+    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrackPref = "auto") {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
       const effectiveModule = (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
       const hasDriftWarning = !landscape;
@@ -1137,7 +1273,8 @@ RULES:
       const kbMatches = findMatchingKbNotes(effectiveModule, rawText);
 
       if (mode === "cutover") {
-        return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches);
+        const track = detectCutoverTrack(rawText, cutoverTrackPref, effectiveLandscape);
+        return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches, track);
       }
 
       if (mode === "process") {
@@ -1221,6 +1358,48 @@ RULES:
         };
       }
 
+      if (intent && (intent.id === "SIMPLIFICATION_ITEM" || intent.id === "CONVERSION_MIGRATION")) {
+        const convRes = intent.applies(obj, ctx);
+        const sections = [
+          {
+            heading: "Conversion Resolution Approach",
+            items: [
+              convRes.approach,
+              sig.uniqueCodes.length ? `Detected Error/Reference Codes: ${sig.uniqueCodes.join(", ")}` : "No explicit message code string detected in prompt—include the message ID/number if available for faster log lookup."
+            ]
+          },
+          {
+            heading: "Step-by-Step Conversion & Migration Checks",
+            items: convRes.steps
+          },
+          {
+            heading: "Conversion Risks to Avoid",
+            items: convRes.risks
+          }
+        ];
+
+        if (kbMatches.length) {
+          sections.push({
+            heading: "Matching Verified KB Entries",
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          });
+        }
+
+        return {
+          mode: "incident",
+          title: convRes.title,
+          module: effectiveModule,
+          landscape: effectiveLandscape,
+          hasDriftWarning,
+          sections,
+          closure: [
+            `Conversion Item / Symptom: ${sig.primarySymptom}`,
+            `Resolution Path: ${convRes.approach}`,
+            `Landscape: ${effectiveLandscape}`
+          ].join("\n")
+        };
+      }
+
       const tcodeHints = obj ? Object.values(obj.tcodeMap).slice(0, 3).join(" | ") : "";
       const primaryFix = sig.hasVariance
         ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Widening or suppressing tolerance limits masks real over-billing or GR/IR discrepancies."
@@ -1275,7 +1454,7 @@ RULES:
       };
     }
 
-    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, priorContext = null) {
+    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, priorContext = null, cutoverTrack = "auto") {
       const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
       if (!apiKey) return null;
 
@@ -1285,13 +1464,14 @@ RULES:
 
       const userPrompt = [
         `Mode: ${mode}`,
+        mode === "cutover" ? `Cutover Track: ${cutoverTrack}` : "",
         `Target Landscape: ${landscape || "Not specified"}`,
         `Module/Component: ${mod || "Not specified"}`,
         `Synthesis Mode: ${sourceHint}`,
         contextBlock,
         `Request / Follow-Up:\n${rawText}`,
         `\nReturn strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
-      ].join("\n");
+      ].filter(Boolean).join("\n");
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -1316,6 +1496,7 @@ RULES:
 
       return {
         mode,
+        cutoverTrack: mode === "cutover" ? cutoverTrack : undefined,
         title: parsed.title || `Co-Pilot Guidance (${mod || "SAP"})`,
         module: (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA"),
         landscape: landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)",
@@ -1339,11 +1520,24 @@ RULES:
       return "Mode: Incident Triage";
     }
 
+    function updateTrackBadge(result) {
+      if (!els.detectedTrackBadge) return;
+      if (result.mode === "cutover" && result.cutoverTrack) {
+        els.detectedTrackBadge.style.display = "inline-block";
+        els.detectedTrackBadge.textContent = result.cutoverTrack === "brownfield"
+          ? "Track: Brownfield"
+          : "Track: Greenfield";
+      } else {
+        els.detectedTrackBadge.style.display = "none";
+      }
+    }
+
     function renderResult(result, ctxInfo = null) {
       latestStructuredResult = result;
       if (ctxInfo) latestContext = ctxInfo;
 
       els.detectedModeBadge.textContent = formatModeBadgeLabel(result.mode);
+      updateTrackBadge(result);
 
       const sectionsHtml = result.sections.map(sec => `
         <div class="section-box">
@@ -1426,6 +1620,7 @@ RULES:
       }
 
       const mode = detectMode(rawText, els.modeSelect.value);
+      const cutoverTrack = els.cutoverTrackSelect.value;
       const landscape = els.landscapeSelect.value;
       const mod = els.moduleInput.value;
       const sourceHint = els.sourceHintSelect.value;
@@ -1434,18 +1629,21 @@ RULES:
       els.statusNote.textContent = "Synthesizing guidance...";
 
       try {
-        const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText);
+        const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, null, cutoverTrack);
         if (liveResult) {
-          renderResult(liveResult, { mode, landscape, mod, sourceHint, rawText });
+          if (mode === "cutover" && !liveResult.cutoverTrack) {
+            liveResult.cutoverTrack = detectCutoverTrack(rawText, cutoverTrack, landscape);
+          }
+          renderResult(liveResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
           els.statusNote.textContent = "Synthesized directly via Gemini API.";
         } else {
-          const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
-          renderResult(simResult, { mode, landscape, mod, sourceHint, rawText });
+          const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
+          renderResult(simResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
           els.statusNote.textContent = "Synthesized via built-in Intent × Object engine (add a Gemini API key in top-right for live AI).";
         }
       } catch (err) {
-        const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
-        renderResult(fallback, { mode, landscape, mod, sourceHint, rawText });
+        const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
+        renderResult(fallback, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
         els.statusNote.textContent = `Live API fallback (${err.message}). Showing synthesized engine output.`;
       } finally {
         els.runBtn.disabled = false;
@@ -1458,6 +1656,7 @@ RULES:
 
       const base = latestContext || {
         mode: latestStructuredResult.mode,
+        cutoverTrack: latestStructuredResult.cutoverTrack || els.cutoverTrackSelect.value,
         landscape: els.landscapeSelect.value,
         mod: latestStructuredResult.module,
         sourceHint: els.sourceHintSelect.value,
@@ -1475,20 +1674,24 @@ RULES:
           base.mod,
           base.sourceHint,
           combinedText,
-          latestStructuredResult
+          latestStructuredResult,
+          base.cutoverTrack
         );
         if (liveDrill) {
+          if (base.mode === "cutover") {
+            liveDrill.cutoverTrack = latestStructuredResult.cutoverTrack || detectCutoverTrack(combinedText, base.cutoverTrack, base.landscape);
+          }
           renderResult(liveDrill, { ...base, rawText: combinedText });
           els.statusNote.textContent = "Expanded step details via Gemini API.";
         } else {
-          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q);
+          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q, base.cutoverTrack);
           simDrill.title = `${latestStructuredResult.title} — Drill-Down: ${q.slice(0, 48)}`;
           renderResult(simDrill, { ...base, rawText: combinedText });
           els.statusNote.textContent = "Expanded drill-down via built-in Intent × Object engine.";
         }
         els.followupInput.value = "";
       } catch (err) {
-        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q);
+        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q, base.cutoverTrack);
         renderResult(simDrill);
         els.statusNote.textContent = `Drill-down fallback (${err.message}).`;
       } finally {
@@ -1502,6 +1705,7 @@ RULES:
       els.sourceHintSelect.value = "Guided Implementation Walkthrough";
       els.promptInput.value = "I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.";
       els.detectedModeBadge.textContent = "Mode: Process Guide";
+      if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
       els.statusNote.textContent = "Loaded Sample 1 (Process). Click Generate Co-Pilot Guidance to run.";
     });
 
@@ -1513,16 +1717,38 @@ RULES:
         "Invoice blocked for price/quantity variance after partial goods receipt.\n" +
         "Need root-cause resolution, tolerance/PO/GR checks, and safe ticket closure steps.";
       els.detectedModeBadge.textContent = "Mode: Incident Triage";
+      if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
       els.statusNote.textContent = "Loaded Sample 2 (Incident). Click Generate Co-Pilot Guidance to run.";
     });
 
-    els.sampleCutoverBtn?.addEventListener("click", () => {
+    els.sampleGreenfieldBtn?.addEventListener("click", () => {
       els.modeSelect.value = "cutover";
-      els.moduleInput.value = "FI-GL / FI-AP";
+      els.cutoverTrackSelect.value = "greenfield";
+      els.landscapeSelect.value = "SAP S/4HANA On-Premise / Private Cloud";
+      els.moduleInput.value = "FI-GL / FI-AP / FI-AR";
       els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
-      els.promptInput.value = "Go-live cutover plan for FI-GL balances, open vendor items, and posting period controls with sign-off criteria for the PM.";
+      els.promptInput.value = "Greenfield go-live cutover plan for FI-GL Trial Balance (TB), open vendor/customer items, and migration loads with PM sign-off.";
       els.detectedModeBadge.textContent = "Mode: Cutover Plan";
-      els.statusNote.textContent = "Loaded Sample 3 (Cutover Plan). Click Generate Co-Pilot Guidance to run.";
+      if (els.detectedTrackBadge) {
+        els.detectedTrackBadge.style.display = "inline-block";
+        els.detectedTrackBadge.textContent = "Track: Greenfield";
+      }
+      els.statusNote.textContent = "Loaded Sample 3a (Greenfield Cutover). Click Generate Co-Pilot Guidance to run.";
+    });
+
+    els.sampleBrownfieldBtn?.addEventListener("click", () => {
+      els.modeSelect.value = "cutover";
+      els.cutoverTrackSelect.value = "brownfield";
+      els.landscapeSelect.value = "SAP ECC 6.0";
+      els.moduleInput.value = "FI-GL / FI-AP / FI-AA";
+      els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
+      els.promptInput.value = "Brownfield system conversion cutover from SAP ECC 6.0 to S/4HANA with /SDF/RC_START_CHECK simplification items, FINS_MIG_STATUS checks, SUM conversion window, and PM sign-off.";
+      els.detectedModeBadge.textContent = "Mode: Cutover Plan";
+      if (els.detectedTrackBadge) {
+        els.detectedTrackBadge.style.display = "inline-block";
+        els.detectedTrackBadge.textContent = "Track: Brownfield";
+      }
+      els.statusNote.textContent = "Loaded Sample 3b (Brownfield Conversion). Click Generate Co-Pilot Guidance to run.";
     });
 
     els.saveKbBtn?.addEventListener("click", () => {
