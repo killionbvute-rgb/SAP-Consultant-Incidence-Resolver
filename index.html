@@ -462,6 +462,13 @@
       <div class="submit-bar">
         <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, pre-migration steps, rollbacks &amp; cutover plans.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
+        <div id="leftDrillPanel" class="section-box" style="display:none; margin-top:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h3 style="margin:0;">Drill-Down &amp; Deep-Dive Notes</h3>
+          <button type="button" id="clearLeftDrillBtn" style="padding:4px 8px; font-size:11px;">Clear</button>
+        </div>
+        <div id="leftDrillContent" style="margin-top:8px;"></div>
+      </div>
       </div>
     </section>
 
