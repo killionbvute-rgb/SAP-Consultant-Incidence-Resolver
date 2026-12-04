@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP Consultant Co-Pilot — Triage & Process Guide</title>
+  <title>SAP Consultant Co-Pilot — Triage, Process & Cutover Guide</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -366,7 +366,7 @@
         <div class="brand-badge">SAP</div>
         <div>
           <h1>SAP Consultant Co-Pilot</h1>
-          <p>Direct Synthesis Triage &amp; Guided Implementation Walkthroughs</p>
+          <p>Direct Synthesis Triage, Guided Walkthroughs &amp; Cutover Planning</p>
         </div>
       </div>
       <div class="header-actions">
@@ -381,22 +381,24 @@
     <!-- LEFT COLUMN: INPUT -->
     <section class="card">
       <div class="card-title">
-        <span>1. Problem or Process Request</span>
+        <span>1. Problem, Process or Cutover Scope</span>
         <span id="detectedModeBadge" class="mode-badge">Mode: Auto</span>
       </div>
 
       <div class="samples">
-        <button type="button" class="pill" id="sampleAssetsBtn">Sample 1: 1,000 iPhone 16 Assets (Process)</button>
+        <button type="button" class="pill" id="sampleAssetsBtn">Sample 1: 1,000 Similar Assets (Process)</button>
         <button type="button" class="pill" id="sampleIncidentBtn">Sample 2: MM/FI Invoice Block (Incident)</button>
+        <button type="button" class="pill" id="sampleCutoverBtn">Sample 3: FI-GL / FI-AP Cutover (Cutover)</button>
       </div>
 
       <div class="row">
         <div>
           <label for="modeSelect">Workflow Mode</label>
           <select id="modeSelect">
-            <option value="auto">Auto-Detect (Incident vs. Process)</option>
+            <option value="auto">Auto-Detect (Incident / Process / Cutover)</option>
             <option value="incident">Incident Triage &amp; Root Cause</option>
             <option value="process">Guided Process / Config Walkthrough</option>
+            <option value="cutover">Cutover Plan &amp; PM Handoff</option>
           </select>
         </div>
         <div>
@@ -414,26 +416,26 @@
       <div class="row">
         <div>
           <label for="moduleInput">Module / Component</label>
-          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-CA, MM-IV, CO" />
+          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-AR, FI-CA, MM-IV, CO" />
         </div>
         <div>
           <label for="sourceHintSelect">Synthesis Mode</label>
           <select id="sourceHintSelect">
             <option value="Direct Synthesis (No External Docs Needed)">Direct Synthesis (No External Docs Needed)</option>
             <option value="Guided Implementation Walkthrough">Guided Implementation Walkthrough</option>
+            <option value="Cutover & PM Handoff Scope">Cutover &amp; PM Handoff Scope</option>
             <option value="Error Code / Dump Triage">Error Code / Dump Triage</option>
-            <option value="User-Pasted Note / Community Snippets">User-Pasted Note / Community Snippets</option>
           </select>
         </div>
       </div>
 
       <div>
-        <label for="promptInput">Describe What You Need to Implement or Fix</label>
-        <textarea id="promptInput" placeholder="Describe the issue or task directly—no SAP For Me or Community snippets required. Example: 'I want to define trading partners for customer & vendor relationships on S/4HANA' or 'Invoice blocked for price/quantity variance after partial GR.'"></textarea>
+        <label for="promptInput">Describe What You Need to Implement, Fix, or Cut Over</label>
+        <textarea id="promptInput" placeholder="Describe the issue, task, or cutover scope directly—no external notes or snippets required. Example: 'Go-live cutover for FI-GL, FI-AP open items, and FI-AA balances' or 'I want to configure payment terms.'"></textarea>
       </div>
 
       <div class="submit-bar">
-        <span class="status-note" id="statusNote">Ready — synthesizes full walkthroughs &amp; resolutions directly.</span>
+        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, resolutions &amp; cutover plans directly.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
       </div>
     </section>
@@ -450,13 +452,13 @@
 
       <div id="outputContainer">
         <div class="section-box">
-          <h3>Direct Execution Synthesis</h3>
-          <p>Enter any SAP task, configuration need, or incident directly on the left—no external SAP Note or Community text required. After generating a guide, use the <strong>Drill Down</strong> bar below to expand any step or ask how to implement a specific detail.</p>
+          <h3>Direct Execution &amp; Cutover Synthesis</h3>
+          <p>Enter any SAP task, configuration need, incident, or cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff item.</p>
         </div>
       </div>
 
       <div class="followup-bar" id="followupBar" style="display:none;">
-        <input id="followupInput" type="text" placeholder="Drill down on a step (e.g., 'Which account type row do I update in OB52?' or 'Walk me through BP roles')" />
+        <input id="followupInput" type="text" placeholder="Drill down on a step or cutover gate (e.g., 'What is the rollback path?' or 'Which checks block sign-off?')" />
         <button type="button" id="followupBtn">Drill Down</button>
       </div>
     </section>
@@ -469,7 +471,7 @@
         <span>Verified Knowledge Base (Local Browser Storage)</span>
         <button type="button" id="closeKbBtn">Close</button>
       </div>
-      <input id="kbSearch" type="text" placeholder="Filter saved resolutions by keyword or module..." style="margin-bottom:12px;" />
+      <input id="kbSearch" type="text" placeholder="Filter saved resolutions or cutover notes by keyword or module..." style="margin-bottom:12px;" />
       <div id="kbList"></div>
     </div>
   </div>
@@ -493,7 +495,7 @@
         <button type="button" id="closeSettingsBtn">Close</button>
       </div>
       <p style="font-size:13px; color:var(--muted);">
-        Leave blank to use the built-in deterministic SAP synthesis engine, or paste a Gemini API key to call <code>gemini-2.5-flash</code> for deeper dynamic walkthroughs. Keys are stored only in <code>localStorage</code>.
+        Leave blank to use the built-in deterministic SAP synthesis engine, or paste a Gemini API key to call <code>gemini-2.5-flash</code> for deeper dynamic walkthroughs and cutover plans. Keys are stored only in <code>localStorage</code>.
       </p>
       <label for="apiKeyInput">Gemini API Key</label>
       <input id="apiKeyInput" type="password" placeholder="AIza..." style="margin-bottom:12px;" />
@@ -508,14 +510,14 @@
     const STORAGE_API_KEY = "sap_copilot_gemini_key";
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
 
-    const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation coach.
-Consultants rely on you to walk them step-by-step through solving incidents or executing processes from start to finish—even when they have NOT pasted any SAP Note, KBA, or Community thread.
+    const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation & cutover coach.
+Consultants rely on you to walk them step-by-step through solving incidents, executing processes, or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
 
 RULES:
-1. Synthesize a complete, self-contained resolution or process walkthrough directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's symptom, error code, module, and landscape.
-2. Provide concrete navigation paths: exact SAP GUI T-codes, S/4HANA Fiori app names, and SPRO / IMG customizing paths where configuration is required.
-3. Never fabricate fake SAP Note/KBA numbers. If a fix may depend on a release-specific patch or customer-specific user exit/BAdI, state what to check in the system (e.g., SM30, SE37, BAdI/validation rules) rather than inventing a Note ID.
-4. Write for a consultant who must implement the fix themselves: include field-level inputs, a QA/test verification step, rollback/reversal precautions, and a copy-ready ticket closure summary.`;
+1. Synthesize a complete, self-contained resolution, process walkthrough, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
+2. For cutover planning requests, structure sequenced phases (Freeze & Readiness, Master/Setup & Prerequisites, Cutover Execution/Balances/Clearing, and Reconciliation/Rollback/PM Sign-Off) with explicit dependencies, rollback/reversal paths, and sign-off criteria that anchor the PM's master plan.
+3. Never fabricate fake SAP Note/KBA numbers. State concrete system checks (periods, transports, QA/test verification, reversal/reset paths, and reconciliation) rather than inventing a Note ID.
+4. Always include a copy-ready ticket or cutover handoff summary.`;
 
     const els = {
       modeSelect: document.getElementById("modeSelect"),
@@ -528,6 +530,7 @@ RULES:
       runBtn: document.getElementById("runBtn"),
       sampleAssetsBtn: document.getElementById("sampleAssetsBtn"),
       sampleIncidentBtn: document.getElementById("sampleIncidentBtn"),
+      sampleCutoverBtn: document.getElementById("sampleCutoverBtn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
       copyClosureBtn: document.getElementById("copyClosureBtn"),
       outputContainer: document.getElementById("outputContainer"),
@@ -552,18 +555,23 @@ RULES:
     }
 
     function detectMode(rawText, selectedMode) {
-      if (selectedMode === "incident" || selectedMode === "process") {
+      if (selectedMode === "incident" || selectedMode === "process" || selectedMode === "cutover") {
         return selectedMode;
       }
       const lower = rawText.toLowerCase();
+      const cutoverSignals = ["cutover", "cut-over", "go-live", "go live", "pm plan", "project manager", "cutover plan", "migration window", "sign-off", "sign off"];
       const processSignals = [
         "create ", "how to", "walk me through", "onboard", "migrate", "1000",
         "similar assets", "process", "post a manual", "define ", "configure ",
-        "open posting", "clear open", "check vendor", "delete "
+        "open posting", "clear open", "check vendor", "delete ", "reverse "
       ];
       const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception", "stuck", "cannot post"];
+
+      const cScore = cutoverSignals.filter(k => lower.includes(k)).length;
       const pScore = processSignals.filter(k => lower.includes(k)).length;
       const iScore = incidentSignals.filter(k => lower.includes(k)).length;
+
+      if (cScore > 0 && cScore >= pScore && cScore >= iScore) return "cutover";
       return pScore > iScore ? "process" : "incident";
     }
 
@@ -571,7 +579,7 @@ RULES:
       const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
       const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
       const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
-      const primarySymptom = lines[0] || "SAP request reported";
+      const primarySymptom = lines[0] || "SAP scope reported";
 
       const lower = rawText.toLowerCase();
       const hasVariance = lower.includes("variance") || lower.includes("tolerance") || lower.includes("invoice") || lower.includes("goods receipt");
@@ -580,11 +588,18 @@ RULES:
       return { uniqueCodes, primarySymptom, hasVariance, hasCommunityConflict };
     }
 
+    function extractScopeModules(rawText, effectiveModule) {
+      const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "MM-IV", "MM", "SD", "CO", "FI"];
+      const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
+      const found = knownMods.filter(m => new RegExp(`\\b${m.replace("-", "\\-")}\\b`).test(upper));
+      return found.length ? [...new Set(found)] : [effectiveModule || "SAP"];
+    }
+
     const OBJECT_DOMAINS = {
       ASSET: {
         label: "Fixed Asset",
         modules: ["FI-AA"],
-        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "aw01n", "iphone"],
+        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "aw01n"],
         tcodeMap: {
           create: "AS01 / AS11",
           mass: "LSMW (ECC) / S/4HANA Migration Cockpit",
@@ -1041,6 +1056,71 @@ RULES:
         .slice(0, 2);
     }
 
+    function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches) {
+      const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before cutover)";
+      const scopeModules = extractScopeModules(rawText, mod);
+      const modSummary = scopeModules.join(", ");
+      const hasDriftWarning = !landscape;
+      const objLabel = obj?.label || `${modSummary} Scope`;
+      const envRule = isS4
+        ? "Confirm S/4HANA migration cockpit/Fiori/GUI readiness, transport order, and ledger/posting period status before opening cutover."
+        : isEcc
+          ? "Confirm ECC 6.0 transport order, LSMW/batch readiness, and posting period/clearing status before opening cutover."
+          : "Confirm target release transport order, cutover window timing, and posting period controls before opening cutover.";
+
+      const sections = [
+        {
+          heading: "Phase 1 — Pre-Cutover Freeze & Readiness (PM Gate 1)",
+          items: [
+            `Scope & Freeze Gate (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze, and verify ${envRule}`,
+            "Period & Authorization Readiness: Confirm posting period controls (OBBO / OB52) and required user/role access in test/QA before cutover begins."
+          ]
+        },
+        {
+          heading: "Phase 2 — Master Data, Setup & Pilot Dry-Run (PM Gate 2)",
+          items: [
+            "Prerequisite & Master Dependency: Complete prerequisite configuration and master/partner records before loading open balances or cutover postings.",
+            "Pilot-First Validation: Dry-run 1–2 representative records/entries in QA/test first to verify field mapping, numbering, and downstream impact."
+          ]
+        },
+        {
+          heading: "Phase 3 — Cutover Execution, Balances & Clearing (PM Gate 3)",
+          items: [
+            `Sequenced Cutover Execution (${modSummary}): Execute cutover postings/loads for "${sig.primarySymptom}" in agreed sequence within the cutover window, logging batch IDs and document numbers.`,
+            "Clearing & Reversal Contingency: Keep reversal/reset steps (e.g., FB08 / FBRA) and open-item clearing checks ready for any rejected or mis-posted cutover items."
+          ]
+        },
+        {
+          heading: "Phase 4 — Reconciliation, Rollback & PM Sign-Off (PM Gate 4)",
+          items: [
+            `Reconciliation & Sign-Off Criteria: Reconcile cutover totals, open items, and subledger/G/L balances for ${modSummary} before confirming sign-off to the PM.`,
+            "PM Handoff & Exception Log: Record completed milestones, any deferred exceptions, and reversal/rollback owner in the Ticket Closure Summary for the PM master cutover plan."
+          ]
+        }
+      ];
+
+      if (kbMatches.length) {
+        sections.push({
+          heading: "Matching Verified KB Entries",
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+        });
+      }
+
+      return {
+        mode: "cutover",
+        title: `Cutover Plan & PM Handoff — ${modSummary}`,
+        module: modSummary,
+        landscape: effectiveLandscape,
+        hasDriftWarning,
+        sections,
+        closure: [
+          `Cutover Scope: ${sig.primarySymptom} (${modSummary})`,
+          `Target Landscape: ${effectiveLandscape}`,
+          `PM Handoff Status: Phased freeze/readiness, master/pilot dry-run, sequenced cutover execution, and reconciliation/sign-off gates defined.`
+        ].join("\n")
+      };
+    }
+
     function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText) {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
       const effectiveModule = (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
@@ -1055,6 +1135,10 @@ RULES:
       const ctx = { mode, landscape, effectiveModule, lower, modUpper, isEcc, isS4, sig, rawText };
       const { obj, intent } = resolveIntentAndObject(ctx);
       const kbMatches = findMatchingKbNotes(effectiveModule, rawText);
+
+      if (mode === "cutover") {
+        return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches);
+      }
 
       if (mode === "process") {
         const synthesized = intent
@@ -1249,11 +1333,17 @@ RULES:
         .replace(/"/g, "&quot;");
     }
 
+    function formatModeBadgeLabel(mode) {
+      if (mode === "cutover") return "Mode: Cutover Plan";
+      if (mode === "process") return "Mode: Process Guide";
+      return "Mode: Incident Triage";
+    }
+
     function renderResult(result, ctxInfo = null) {
       latestStructuredResult = result;
       if (ctxInfo) latestContext = ctxInfo;
 
-      els.detectedModeBadge.textContent = result.mode === "process" ? "Mode: Process Guide" : "Mode: Incident Triage";
+      els.detectedModeBadge.textContent = formatModeBadgeLabel(result.mode);
 
       const sectionsHtml = result.sections.map(sec => `
         <div class="section-box">
@@ -1278,7 +1368,7 @@ RULES:
         </div>
         ${sectionsHtml}
         <div class="section-box">
-          <h3>Ticket Closure Summary</h3>
+          <h3>Ticket / Cutover Handoff Summary</h3>
           <div class="closure-box" id="closureText">${escapeHtml(result.closure)}</div>
         </div>
       `;
@@ -1331,7 +1421,7 @@ RULES:
     els.runBtn?.addEventListener("click", async () => {
       const rawText = els.promptInput.value.trim();
       if (!rawText) {
-        els.statusNote.textContent = "Please enter a problem description, error, or process request first.";
+        els.statusNote.textContent = "Please enter a problem description, process request, or cutover scope first.";
         return;
       }
 
@@ -1426,6 +1516,15 @@ RULES:
       els.statusNote.textContent = "Loaded Sample 2 (Incident). Click Generate Co-Pilot Guidance to run.";
     });
 
+    els.sampleCutoverBtn?.addEventListener("click", () => {
+      els.modeSelect.value = "cutover";
+      els.moduleInput.value = "FI-GL / FI-AP";
+      els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
+      els.promptInput.value = "Go-live cutover plan for FI-GL balances, open vendor items, and posting period controls with sign-off criteria for the PM.";
+      els.detectedModeBadge.textContent = "Mode: Cutover Plan";
+      els.statusNote.textContent = "Loaded Sample 3 (Cutover Plan). Click Generate Co-Pilot Guidance to run.";
+    });
+
     els.saveKbBtn?.addEventListener("click", () => {
       if (!latestStructuredResult) return;
       const items = getKbItems();
@@ -1446,7 +1545,7 @@ RULES:
       if (!closureEl) return;
       try {
         await navigator.clipboard.writeText(closureEl.textContent);
-        els.statusNote.textContent = "Ticket closure summary copied to clipboard.";
+        els.statusNote.textContent = "Ticket / cutover handoff summary copied to clipboard.";
       } catch {
         els.statusNote.textContent = "Select and copy the closure text manually.";
       }
