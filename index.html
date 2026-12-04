@@ -1212,7 +1212,8 @@ RULES:
 
     function resolveIntentAndObject(ctx) {
       const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
-
+      const override = resolveAdditiveOverride(ctx);
+      if (override) return override;
       let bestObj = null;
       let bestObjScore = 0;
       for (const obj of Object.values(OBJECT_DOMAINS)) {
