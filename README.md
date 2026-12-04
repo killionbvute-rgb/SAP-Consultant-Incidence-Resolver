@@ -24,5 +24,3 @@ A browser-based incident triage, process-navigation, and cutover-planning assist
 
 Run the automated test suite locally with Node.js (Node 18+):
 
-```bash
-node test-copilot.js
