@@ -440,7 +440,7 @@
         </div>
         <div>
           <label for="moduleInput">Module / Component</label>
-          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-AR, FI-CA, MM-IV, CO" />
+          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-AR, FI-CA, FI-FM, MM-IV, CO" />
         </div>
       </div>
 
@@ -456,11 +456,11 @@
 
       <div>
         <label for="promptInput">Describe What You Need to Implement, Fix, or Cut Over</label>
-        <textarea id="promptInput" placeholder="Describe the issue, task, or cutover scope directly—no external notes or snippets required. Example: 'Simplification item check /SDF/RC_START_CHECK errors', 'FINS_MIG_STATUS conversion errors', or 'Greenfield cutover for TB & open items.'"></textarea>
+        <textarea id="promptInput" placeholder="Describe the issue, task, pre-migration step, rollback plan, or cutover scope directly. Example: 'Deactivate workflow to enable data migration', 'Rollback from S/4HANA conversion to ECC 6.0', or 'Greenfield cutover for TB & open items.'"></textarea>
       </div>
 
       <div class="submit-bar">
-        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, resolutions &amp; Greenfield/Brownfield cutover plans.</span>
+        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, pre-migration steps, rollbacks &amp; cutover plans.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
       </div>
     </section>
@@ -478,7 +478,7 @@
       <div id="outputContainer">
         <div class="section-box">
           <h3>Direct Execution &amp; Cutover Synthesis</h3>
-          <p>Enter any SAP task, configuration need, incident, conversion check, or Greenfield/Brownfield cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff gate.</p>
+          <p>Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff gate.</p>
         </div>
       </div>
 
@@ -536,14 +536,14 @@
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
 
     const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation & cutover coach.
-Consultants rely on you to walk them step-by-step through solving incidents, executing processes, resolving S/4HANA conversion checks/migration errors, or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
+Consultants rely on you to walk them step-by-step through solving incidents, executing processes, running pre-migration readiness steps, resolving S/4HANA conversion checks/migration errors, planning rollbacks (such as S/4HANA conversion back to ECC 6.0), or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
 
 RULES:
-1. Synthesize a complete, self-contained resolution, process walkthrough, conversion resolution, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
-2. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, and post-conversion balance/process checks) so the PM's master plan rests on accurate cutover gates.
-3. For S/4HANA conversion readiness and finance migration errors, provide dedicated guidance for Simplification Item Check (/SDF/RC_START_CHECK, blocking vs. warning/post-conversion/exemptable items) and FINS_MIG_STATUS / migration cockpit error triage (inspecting activity/message logs, fixing vs. accepting permitted errors, and resetting/repeating from the right step).
-4. Never fabricate fake SAP Note/KBA numbers. State concrete system checks (periods, transports, QA/test verification, reversal/reset paths, and reconciliation) rather than inventing a Note ID.
-5. Always include a copy-ready ticket or cutover handoff summary.`;
+1. Synthesize a complete, self-contained resolution, pre-migration walkthrough, process guide, rollback plan, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
+2. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, rollback/number-range governance, and post-conversion balance/process checks).
+3. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
+4. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
+5. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary.`;
 
     const els = {
       modeSelect: document.getElementById("modeSelect"),
@@ -597,7 +597,8 @@ RULES:
         "create ", "how to", "walk me through", "onboard", "migrate", "1000",
         "similar assets", "process", "post a manual", "define ", "configure ",
         "open posting", "clear open", "check vendor", "delete ", "reverse ",
-        "transfer ", "transfer postings"
+        "transfer ", "transfer postings", "deactivate", "deactive", "disable",
+        "rollback", "roll back", "restore", "revert"
       ];
       const incidentSignals = [
         "error", "blocked", "dump", "variance", "tolerance", "note", "community",
@@ -622,7 +623,7 @@ RULES:
         "brownfield", "system conversion", "ecc 6.0", "ecc to s/4", "ecc to s/4hana",
         "upgrade", "sum", "readiness check", "simplification", "simplification item",
         "/sdf/rc_start_check", "rc_start_check", "consistency check", "fins_mig_status",
-        "spdd", "spau", "atc"
+        "spdd", "spau", "atc", "rollback", "roll back"
       ];
       const greenfieldSignals = [
         "greenfield", "new implementation", "from scratch", "trial balance", "tb",
@@ -651,7 +652,7 @@ RULES:
     }
 
     function extractScopeModules(rawText, effectiveModule) {
-      const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "MM-IV", "MM", "SD", "CO", "FI"];
+      const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "FI-FM", "MM-IV", "MM", "SD", "CO", "FI"];
       const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
       const found = knownMods.filter(m => new RegExp(`\\b${m.replace("-", "\\-")}\\b`).test(upper));
       return found.length ? [...new Set(found)] : [effectiveModule || "SAP"];
@@ -1079,60 +1080,6 @@ RULES:
       }
     ];
 
-    function inferDynamicTopic(rawText, effectiveModule) {
-      const cleaned = rawText
-        .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+to|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
-        .replace(/^(configure|define|maintain|create|set\s+up|check|view|display|clear|reverse|delete|transfer)\s+/i, "")
-        .split(/[.!?\n]/)[0]
-        .trim();
-
-      const shortTopic = cleaned.length > 0 && cleaned.length <= 64 ? cleaned : `${effectiveModule} Subject`;
-      return shortTopic.replace(/\b\w/g, ch => ch.toUpperCase());
-    }
-
-    function buildDynamicObject(topicLabel, effectiveModule, intentId, isS4) {
-      const modUpper = (effectiveModule || "").toUpperCase();
-      const moduleSproBase = {
-        "FI-AP": "SPRO -> Financial Accounting -> Accounts Payable",
-        "FI-AR": "SPRO -> Financial Accounting -> Accounts Receivable",
-        "FI-GL": "SPRO -> Financial Accounting -> Financial Accounting Global Settings / G/L Accounts",
-        "FI": "SPRO -> Financial Accounting",
-        "FI-AA": "SPRO -> Financial Accounting -> Asset Accounting",
-        "FI-CA": "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable",
-        "MM": "SPRO -> Materials Management",
-        "MM-IV": "SPRO -> Materials Management -> Logistics Invoice Verification",
-        "SD": "SPRO -> Sales and Distribution",
-        "CO": "SPRO -> Controlling"
-      }[modUpper] || `SPRO -> ${effectiveModule || "SAP Customizing"}`;
-
-      const scopedTcodeMap = {};
-      if (intentId === "TRANSFER_SUBLEDGER_TO_GL") {
-        scopedTcodeMap.transferGl = `Standard ${effectiveModule} Periodic / Subledger-to-GL Transfer Run`;
-        scopedTcodeMap.reconcileGl = `Standard ${effectiveModule}-to-GL Reconciliation Report`;
-      } else if (intentId === "CONFIG_IMG") {
-        scopedTcodeMap.config = `IMG Activity under: ${moduleSproBase} (${topicLabel})`;
-      } else if (intentId === "INQUIRY_REPORT") {
-        scopedTcodeMap.inquiryTcode = `Standard ${effectiveModule} Display / Line-Item or Table/IMG Browser (SE16N / SPRO)`;
-      } else if (intentId === "CLEAR_SETTLE") {
-        scopedTcodeMap.clearTcode = `Standard ${effectiveModule} Clearing / Settlement Transaction`;
-      } else if (intentId === "REVERSE_RESET") {
-        scopedTcodeMap.reverse = `Standard ${effectiveModule} Reversal / Reset Transaction`;
-      } else if (intentId === "MASS_CREATE") {
-        scopedTcodeMap.mass = isS4 ? "SAP S/4HANA Migration Cockpit / Mass Template" : "LSMW / Standard Mass Maintenance";
-      } else if (intentId === "DELETE_CLEANUP") {
-        scopedTcodeMap.deleteFlag = `Standard ${effectiveModule} Deletion Flag / Archiving (SARA)`;
-      }
-
-      return {
-        label: topicLabel,
-        modules: [modUpper],
-        keywords: [],
-        tcodeMap: scopedTcodeMap,
-        spro: `${moduleSproBase} -> Search IMG activity for "${topicLabel}"`,
-        s4App: isS4 ? `Manage / Configure "${topicLabel}" in S/4HANA Fiori App Finder` : ""
-      };
-    }
-
     function sanitizeDynamicSubject(rawText, effectiveModule) {
       const stripped = String(rawText || "")
         .replace(/spro\s*->[\s\S]*$/i, "")
@@ -1146,6 +1093,186 @@ RULES:
         return `${effectiveModule || "SAP"} Process`;
       }
       return stripped.replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    function inferDynamicTopic(rawText, effectiveModule) {
+      const cleaned = sanitizeDynamicSubject(rawText, effectiveModule)
+        .replace(/^(configure|define|maintain|create|set\s+up|check|view|display|clear|reverse|delete|transfer)\s+/i, "")
+        .trim();
+
+      const shortTopic = cleaned.length > 0 && cleaned.length <= 64 ? cleaned : `${effectiveModule} Subject`;
+      return shortTopic.replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    function buildDynamicObject(topicLabel, effectiveModule, intentId, isS4) {
+      const cleanLabel = sanitizeDynamicSubject(topicLabel, effectiveModule);
+      const modUpper = (effectiveModule || "SAP").toUpperCase();
+      const moduleSproBase = {
+        "FI-AP": "SPRO -> Financial Accounting -> Accounts Payable",
+        "FI-AR": "SPRO -> Financial Accounting -> Accounts Receivable",
+        "FI-GL": "SPRO -> Financial Accounting -> Financial Accounting Global Settings / G/L Accounts",
+        "FI": "SPRO -> Financial Accounting",
+        "FI-AA": "SPRO -> Financial Accounting -> Asset Accounting",
+        "FI-CA": "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable",
+        "FI-FM": "SPRO -> Public Sector Management -> Funds Management Government",
+        "MM": "SPRO -> Materials Management",
+        "MM-IV": "SPRO -> Materials Management -> Logistics Invoice Verification",
+        "SD": "SPRO -> Sales and Distribution",
+        "CO": "SPRO -> Controlling"
+      }[modUpper] || `SPRO -> ${modUpper} Customizing`;
+
+      const scopedTcodeMap = {};
+      if (intentId === "TRANSFER_SUBLEDGER_TO_GL") {
+        scopedTcodeMap.transferGl = `Standard ${modUpper} Periodic / Subledger-to-GL Transfer Run`;
+        scopedTcodeMap.reconcileGl = `Standard ${modUpper}-to-GL Reconciliation Report`;
+      } else if (intentId === "CONFIG_IMG") {
+        scopedTcodeMap.config = `IMG Activity under: ${moduleSproBase} (${cleanLabel})`;
+      } else if (intentId === "INQUIRY_REPORT") {
+        scopedTcodeMap.inquiryTcode = `Standard ${modUpper} Display / Line-Item or Table/IMG Browser (SE16N / SPRO)`;
+      } else if (intentId === "CLEAR_SETTLE") {
+        scopedTcodeMap.clearTcode = `Standard ${modUpper} Clearing / Settlement Transaction`;
+      } else if (intentId === "REVERSE_RESET") {
+        scopedTcodeMap.reverse = `Standard ${modUpper} Reversal / Reset Transaction`;
+      } else if (intentId === "MASS_CREATE") {
+        scopedTcodeMap.mass = isS4 ? "SAP S/4HANA Migration Cockpit / Mass Template" : "LSMW / Standard Mass Maintenance";
+      } else if (intentId === "DELETE_CLEANUP") {
+        scopedTcodeMap.deleteFlag = `Standard ${modUpper} Deletion Flag / Archiving (SARA)`;
+      }
+
+      return {
+        label: cleanLabel,
+        modules: [modUpper],
+        keywords: [],
+        tcodeMap: scopedTcodeMap,
+        spro: `${moduleSproBase} (${cleanLabel})`,
+        s4App: isS4 ? `S/4HANA Fiori / Customizing for ${modUpper} (${cleanLabel})` : ""
+      };
+    }
+
+    function isPreMigrationRequest(lower) {
+      return /\b(pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment)\b/i.test(lower);
+    }
+
+    function buildPreMigrationWalkthrough(ctx) {
+      const mod = ctx.effectiveModule || "SAP";
+      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+      const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
+      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
+
+      const controlTarget = isFm
+        ? "Funds Management (FI-FM) commitment update / derivation / update-profile settings"
+        : isWorkflow
+          ? `${mod} workflow event linkages, approval steps, or release rules`
+          : isFica
+            ? "FI-CA reconciliation key, posting/transfer, and document-type controls"
+            : `${mod} customizing switches, validations, or blocking rules`;
+
+      const sproPath = isFm
+        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
+        : isFica
+          ? `SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable (${subject})`
+          : `SPRO -> ${mod} Customizing (${subject})`;
+
+      const steps = [
+        `1. Lock Migration Scope & Blast Radius (${mod}): Define the exact company code(s), fiscal year(s), ${isFm ? "FM area(s) and commitment/document categories" : "document types and data migration object scope"}, and change-freeze window for "${subject}".`,
+        `2. Verify Baseline Period, Number-Range & Object Prerequisites: Check posting period status (OBBO / OB52), number-range intervals, and upstream master/mapping completeness in the target client before altering controls${ctx.isS4 ? " (and confirm S/4HANA migration/simplification prerequisites where applicable)" : ""}.`,
+        `3. Configure & Isolate the Pre-Migration Change in QA: Adjust ${controlTarget} in a non-production/QA customizing client under a tracked transport/change request, and document the exact reversal/re-enable steps before touching production.`,
+        `4. Run Pilot Load & Verify Controls: Execute a controlled sample/pilot data migration batch in QA, confirm target records/postings land cleanly without unexpected blocks, and test re-enabling/restoring ${controlTarget}.`,
+        `5. Sign Off Pre-Migration Gate & Handoff: Record QA test evidence, open exceptions, transport readiness, and post-migration re-enable/reconciliation owners before starting the main migration load.`
+      ];
+
+      return {
+        mode: "process",
+        title: `Pre-Migration Process: ${subject} (${mod})`,
+        module: mod,
+        landscape: ctx.landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying changes)",
+        hasDriftWarning: !ctx.landscape,
+        sections: [
+          {
+            heading: "Pre-Migration Objective & Control Scope",
+            items: [
+              `Prepare ${mod} for data migration by executing "${subject}" via controlled adjustment of ${controlTarget}, validated on a pilot batch in QA with a clear revert/re-enable path.`
+            ]
+          },
+          {
+            heading: "Navigation & System Entry Points",
+            items: [
+              `IMG / Customizing Path: ${sproPath}`,
+              ctx.isS4 ? `S/4HANA Reference: Verify Fiori / IMG customizing & migration cockpit prerequisites for ${mod}` : "GUI / IMG Reference: Verify transaction, IMG node, and transport rules in QA"
+            ]
+          },
+          {
+            heading: "Step-by-Step Pre-Migration Execution & Verification",
+            items: steps
+          },
+          {
+            heading: "Pre-Migration Risks & Guardrails",
+            items: [
+              "Do not leave temporary workflow deactivations, commitment bypasses, or relaxed period/validation rules active after migration completes—re-enable and reconcile balances.",
+              "Always validate on a small pilot batch in QA and confirm transport/change sequence before production migration."
+            ]
+          }
+        ],
+        closure: [
+          `Pre-Migration Task: ${subject} (${mod})`,
+          `Control Scope: ${controlTarget}`,
+          `Verification: QA pilot migration run, control behavior, and re-enable/reconciliation steps verified.`
+        ].join("\n")
+      };
+    }
+
+    function isRollbackOrRestoreRequest(lower) {
+      return /\b(rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback)\b/i.test(lower);
+    }
+
+    function buildRollbackWalkthrough(ctx) {
+      const mod = ctx.effectiveModule || "SAP";
+      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
+
+      return {
+        mode: "process",
+        title: `Rollback & ECC 6.0 Recovery Runbook: ${subject} (${mod})`,
+        module: mod,
+        landscape: ctx.landscape || "ECC 6.0 / S/4HANA Conversion Boundary (confirm target system state)",
+        hasDriftWarning: !ctx.landscape,
+        sections: [
+          {
+            heading: "Rollback Strategy (S/4HANA Conversion to ECC 6.0)",
+            items: [
+              `Treat S/4HANA-to-ECC 6.0 rollback as a controlled database/system restore to the pre-conversion ECC 6.0 backup point for "${subject}"—not an in-app reversal of converted tables.`,
+              "Confirm exact backup timestamp, freeze active interfaces/jobs during restore, and capture any post-backup changes needed for re-entry."
+            ]
+          },
+          {
+            heading: "Document Number Management (S/4HANA & ECC 6.0)",
+            items: [
+              "Stop postings and interface traffic across S/4HANA and ECC 6.0 during cutover/rollback so number ranges are not consumed on an unverified or rolled-back state.",
+              "After restoring ECC 6.0, verify number ranges (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward to reuse already-issued document numbers."
+            ]
+          },
+          {
+            heading: "Rapid ECC 6.0 Readiness & Verification Checklist",
+            items: [
+              "1. System & Interface Health: Confirm ECC 6.0 startup, background jobs (SM37), and RFC/interface queues (SM58 / queues) are clean with Basis.",
+              `2. Periods & Master/Doc Spot-Check: Verify OBBO / OB52 posting periods and spot-check recent ${mod} documents and balances against the pre-cutover baseline.`,
+              "3. PM Handoff & Root-Cause Capture: Record the restore point, verified checks, and any catch-up or re-conversion actions before resuming business operations."
+            ]
+          },
+          {
+            heading: "Rollback Guardrails",
+            items: [
+              "Do not attempt to manually reverse S/4HANA migration tables in place when a full backup restore is the defined rollback path.",
+              "Do not reset number range intervals backward if duplicate document numbers could collide with historical or external records."
+            ]
+          }
+        ],
+        closure: [
+          `Rollback Scope: ${subject} (${mod})`,
+          "Rollback Path: Restore pre-conversion ECC 6.0 backup, lock interfaces during cutover, verify FBN1/SNRO number ranges & OB52 periods, and spot-check balances.",
+          "Status: Ready for PM cutover / contingency review."
+        ].join("\n")
+      };
     }
 
     const ADDITIVE_CONTROL_MIGRATION_INTENT = {
@@ -1212,8 +1339,10 @@ RULES:
 
     function resolveIntentAndObject(ctx) {
       const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
+
       const override = resolveAdditiveOverride(ctx);
       if (override) return override;
+
       let bestObj = null;
       let bestObjScore = 0;
       for (const obj of Object.values(OBJECT_DOMAINS)) {
@@ -1221,8 +1350,8 @@ RULES:
         for (const kw of obj.keywords) {
           if (lower.includes(kw)) score += 10 + kw.length;
         }
-        if (obj.modules.includes(modUpper)) {
-          score += score > 0 ? 8 : 6;
+        if (score > 0 && obj.modules.includes(modUpper)) {
+          score += 6;
         }
         if (score > bestObjScore) {
           bestObjScore = score;
@@ -1292,6 +1421,13 @@ RULES:
       const sections = track === "brownfield"
         ? [
             {
+              heading: "Phase 0 — Pre-Conversion Controls, Rollback Backup & Number-Range Guardrails",
+              items: [
+                `Pre-Conversion & Control Prep (${modSummary}): Confirm pre-migration control settings (workflows, commitment/posting rules, locks), verify open posting periods (OBBO / OB52), and record exact number-range intervals (FBN1 / SNRO) before starting conversion.`,
+                "Rollback & ECC 6.0 Recovery Readiness: Confirm pre-conversion ECC 6.0 database/system backup point, interface freeze procedure, and number-range/reconciliation checks if rollback from S/4HANA to ECC 6.0 is required."
+              ]
+            },
+            {
               heading: "Phase 1 — Pre-Conversion Readiness, Simplification & Freeze (Brownfield Gate 1)",
               items: [
                 `Scope & Conversion Freeze (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze, run /SDF/RC_START_CHECK in client 000 (or via SUM) to separate blocking consistency errors from warnings/exemptions, and verify ${isS4 ? "target S/4HANA release readiness, simplification items, and Maintenance Planner / SUM prerequisites" : isEcc ? "ECC 6.0 source readiness, custom code/modification checks (ATC / SPDD / SPAU), and conversion prerequisites" : "source/target release readiness, simplification/custom code checks, and conversion prerequisites"}.`,
@@ -1321,6 +1457,13 @@ RULES:
             }
           ]
         : [
+            {
+              heading: "Phase 0 — Pre-Migration Controls, Re-Enablement Plan & Rollback Guardrails",
+              items: [
+                `Pre-Migration Enablement (${modSummary}): Complete prerequisite control adjustments (such as temporary workflow/commitment toggles, posting periods in OBBO / OB52, and number-range checks) and test on a pilot batch in QA with clear re-enablement rules.`,
+                "Contingency & Rollback Guardrail: Keep interface/job freezes, number-range checks, and reversal/restore procedures documented before executing full cutover loads."
+              ]
+            },
             {
               heading: "Phase 1 — Legacy Cut-Off, Freeze & TB/Open-Item Extraction (Greenfield Gate 1)",
               items: [
@@ -1373,8 +1516,8 @@ RULES:
           `Cutover Scope: ${sig.primarySymptom} (${modSummary})`,
           `Target Landscape: ${effectiveLandscape}`,
           track === "brownfield"
-            ? "PM Handoff Status: Simplification/readiness checks (/SDF/RC_START_CHECK), SUM conversion sequence, FINS_MIG_STATUS/data checks, and balance reconciliation/rollback gates defined."
-            : "PM Handoff Status: Legacy cut-off & TB/open-item extraction, cleansing & pilot load, sequenced migration load, and TB/open-item reconciliation & PM sign-off gates defined."
+            ? "PM Handoff Status: Pre-conversion controls & rollback backup, simplification/readiness checks (/SDF/RC_START_CHECK), SUM conversion sequence, FINS_MIG_STATUS/data checks, and balance reconciliation/rollback gates defined."
+            : "PM Handoff Status: Pre-migration enablement & rollback guardrails, legacy cut-off & TB/open-item extraction, cleansing & pilot load, sequenced migration load, and TB/open-item reconciliation & PM sign-off gates defined."
         ].join("\n")
       };
     }
@@ -1391,13 +1534,37 @@ RULES:
       const isS4 = landLower.includes("s/4hana");
 
       const ctx = { mode, landscape, effectiveModule, lower, modUpper, isEcc, isS4, sig, rawText };
-      const { obj, intent } = resolveIntentAndObject(ctx);
       const kbMatches = findMatchingKbNotes(effectiveModule, rawText);
 
       if (mode === "cutover") {
         const track = detectCutoverTrack(rawText, cutoverTrackPref, effectiveLandscape);
+        const { obj } = resolveIntentAndObject(ctx);
         return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches, track);
       }
+
+      if (isRollbackOrRestoreRequest(lower)) {
+        const rb = buildRollbackWalkthrough(ctx);
+        if (kbMatches.length) {
+          rb.sections.push({
+            heading: "Matching Verified KB Entries",
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          });
+        }
+        return rb;
+      }
+
+      if (mode === "process" && isPreMigrationRequest(lower)) {
+        const preMig = buildPreMigrationWalkthrough(ctx);
+        if (kbMatches.length) {
+          preMig.sections.push({
+            heading: "Matching Verified KB Entries",
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          });
+        }
+        return preMig;
+      }
+
+      const { obj, intent } = resolveIntentAndObject(ctx);
 
       if (mode === "process") {
         const synthesized = intent
@@ -1807,14 +1974,14 @@ RULES:
           renderResult(liveDrill, { ...base, rawText: combinedText });
           els.statusNote.textContent = "Expanded step details via Gemini API.";
         } else {
-          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q, base.cutoverTrack);
+          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack);
           simDrill.title = `${latestStructuredResult.title} — Drill-Down: ${q.slice(0, 48)}`;
           renderResult(simDrill, { ...base, rawText: combinedText });
           els.statusNote.textContent = "Expanded drill-down via built-in Intent × Object engine.";
         }
         els.followupInput.value = "";
       } catch (err) {
-        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q, base.cutoverTrack);
+        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack);
         renderResult(simDrill);
         els.statusNote.textContent = `Drill-down fallback (${err.message}).`;
       } finally {
