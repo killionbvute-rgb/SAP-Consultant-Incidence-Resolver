@@ -20,7 +20,3 @@ A browser-based incident triage, process-navigation, and cutover-planning assist
 1. Open `sap-consultant-copilot.html` directly in a modern browser (Chrome, Edge, Firefox), or enable GitHub Pages in repository **Settings -> Pages** (deploy from branch `main`, folder `/ (root)`).
 2. Enter a Gemini API key in **API Key** (optional; the app also works without an API key via its built-in synthesis engine) or use the built-in sample scenarios to test the workflow.
 
-## Running Automated Tests
-
-Run the automated test suite locally with Node.js (Node 18+):
-
