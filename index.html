@@ -1182,6 +1182,65 @@ RULES:
         `5. Sign Off Pre-Migration Gate & Handoff: Record QA test evidence, open exceptions, transport readiness, and post-migration re-enable/reconciliation owners before starting the main migration load.`
       ];
 
+   function buildPreMigrationWalkthrough(ctx) {
+      const mod = ctx.effectiveModule || "SAP";
+      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+      const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
+      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
+
+      const controlTarget = isFm
+        ? "Funds Management (FI-FM) commitment update / derivation / update-profile settings"
+        : isWorkflow
+          ? `${mod} workflow event linkages, approval steps, or release rules`
+          : isFica
+            ? "FI-CA reconciliation key, posting/transfer, and document-type controls"
+            : `${mod} customizing switches, validations, or blocking rules`;
+
+      const sproPath = isFm
+        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
+        : isFica
+          ? `SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable (${subject})`
+          : `SPRO -> ${mod} Customizing (${subject})`;
+
+      // <-- INSERT HERE (replaces the old `const steps = ...` block)
+      const dynProc = buildDynamicConfigProcess(ctx, subject, sproPath);
+
+      return {
+        mode: "process",
+        title: dynProc.title,
+        module: mod,
+        landscape: ctx.landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying changes)",
+        hasDriftWarning: !ctx.landscape,
+        sections: [
+          {
+            heading: "Pre-Migration Objective & Control Scope",
+            items: [dynProc.approach]
+          },
+          {
+            heading: "Navigation & System Entry Points",
+            items: [
+              `IMG / Customizing Path: ${sproPath}`,
+              ctx.isS4 ? `S/4HANA Reference: Verify Fiori / IMG customizing & migration cockpit prerequisites for ${mod}` : "GUI / IMG Reference: Verify transaction, IMG node, and transport rules in QA"
+            ]
+          },
+          {
+            heading: "Step-by-Step Pre-Migration Execution & Verification",
+            items: dynProc.steps
+          },
+          {
+            heading: "Pre-Migration Risks & Guardrails",
+            items: dynProc.risks
+          }
+        ],
+        closure: [
+          `Pre-Migration Task: ${subject} (${mod})`,
+          `Control Scope: ${controlTarget}`,
+          `Verification: QA pilot migration run, control behavior, and re-enable/reconciliation steps verified.`
+        ].join("\n")
+      };
+    }
+      
       return {
         mode: "process",
         title: `Pre-Migration Process: ${subject} (${mod})`,
