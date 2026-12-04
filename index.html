@@ -596,7 +596,8 @@ RULES:
       const processSignals = [
         "create ", "how to", "walk me through", "onboard", "migrate", "1000",
         "similar assets", "process", "post a manual", "define ", "configure ",
-        "open posting", "clear open", "check vendor", "delete ", "reverse "
+        "open posting", "clear open", "check vendor", "delete ", "reverse ",
+        "transfer ", "transfer postings"
       ];
       const incidentSignals = [
         "error", "blocked", "dump", "variance", "tolerance", "note", "community",
@@ -660,18 +661,20 @@ RULES:
       ASSET: {
         label: "Fixed Asset",
         modules: ["FI-AA"],
-        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "aw01n"],
+        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "aw01n", "afab"],
         tcodeMap: {
           create: "AS01 / AS11",
           mass: "LSMW (ECC) / S/4HANA Migration Cockpit",
+          transferGl: "AFAB (Depreciation Posting Run) / Periodic Asset-to-GL Posting",
+          reconcileGl: "ABST2 / FAGLF03 (Asset-to-GL Reconciliation)",
           deleteFlag: "AS06 (Set Deletion Flag)",
           reverse: "AB08 (Reverse Asset Transaction)",
           inquiryTcode: "AW01N (Asset Explorer)",
           numberRange: "AS08 / OAOA",
           archiveObj: "AM_ASSET via SARA"
         },
-        spro: "SPRO -> Financial Accounting -> Asset Accounting -> Master Data / Transactions / Number Ranges",
-        s4App: "Manage Fixed Assets / Asset Explorer"
+        spro: "SPRO -> Financial Accounting -> Asset Accounting -> Master Data / Transactions / Integration with General Ledger",
+        s4App: "Manage Fixed Assets / Manage Depreciation Runs"
       },
       BUSINESS_PARTNER: {
         label: "Business Partner / Customer / Vendor",
@@ -710,9 +713,11 @@ RULES:
       COST_OBJECT: {
         label: "Cost Center / Profit Center",
         modules: ["CO", "CO-OM", "EC-PCA"],
-        keywords: ["cost center", "profit center", "internal order", "ks01", "ks04", "ke51", "ke54", "kob1"],
+        keywords: ["cost center", "profit center", "internal order", "ks01", "ks04", "ke51", "ke54", "kob1", "kalc"],
         tcodeMap: {
           create: "KS01 (Cost Center) / KE51 (Profit Center)",
+          transferGl: "Real-Time Integration / CO-FI Reconciliation Ledger (KALC in ECC)",
+          reconcileGl: "FAGLF03 / KOB1 (CO-FI Reconciliation Check)",
           deleteFlag: "KS04 (Delete Cost Center) / KE54 (Delete Profit Center)",
           reverse: "KB11N / Manual CO Reposting Reversal",
           inquiryTcode: "KOB1 / S_ALR_87013611 (Cost Center Plan/Actual)",
@@ -742,10 +747,15 @@ RULES:
       FICA_CONTRACT: {
         label: "FI-CA Contract Account & Subledger",
         modules: ["FI-CA", "FICA"],
-        keywords: ["contract account", "reconciliation key", "fica", "fi-ca", "fpe1", "fpe2", "fpe3", "fpl9", "caa1", "fp06"],
+        keywords: [
+          "contract account", "reconciliation key", "fica", "fi-ca",
+          "fpe1", "fpe2", "fpe3", "fpl9", "caa1", "fp06", "fpg1", "fpo4", "rfkkgl00", "fpt4"
+        ],
         tcodeMap: {
           create: "CAA1 / CAA2 (Contract Account)",
           post: "FPE1 (Verify: FPE3, Balance: FPL9)",
+          transferGl: "FPG1 (Transfer to General Ledger / Program RFKKGL00)",
+          reconcileGl: "FPO4 (G/L Transfer Reconciliation) / FPT4",
           deleteFlag: "CAA2 (Deletion Indicator on Contract Account)",
           clearTcode: "FP06 (Account Maintenance / Clearing)",
           reverse: "FPE2 (Change Doc) / Document Reversal in FI-CA",
@@ -753,8 +763,8 @@ RULES:
           numberRange: "FKK_ORD / Document Number Ranges in SPRO",
           archiveObj: "FI_MKKMD / FI_MKKDOC via SARA"
         },
-        spro: "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable -> Basic Functions / Postings and Documents",
-        s4App: "Contract Accounting Document & Balance Apps"
+        spro: "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable -> Posting and Documents -> Postings to General Ledger",
+        s4App: "Transfer to General Ledger (FI-CA) / Contract Accounting Balance Apps"
       },
       POSTING_PERIOD: {
         label: "Posting Period & Fiscal Variant",
@@ -812,6 +822,35 @@ RULES:
             "Always reset and re-run from the proper activity step in sequence rather than skipping dependent steps."
           ]
         })
+      },
+      {
+        id: "TRANSFER_SUBLEDGER_TO_GL",
+        label: "Subledger / Periodic Postings Transfer to General Ledger (FI-GL)",
+        keywords: [
+          "transfer postings", "transfer to fi", "into fi", "to general ledger",
+          "to gl", "reconciliation key", "fpg1", "rfkkgl00", "fpo4", "gl transfer"
+        ],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Subledger`;
+          const transferTool = obj?.tcodeMap?.transferGl || `Standard ${ctx.effectiveModule} Subledger-to-GL Transfer Run / Integration Program`;
+          const reconcileTool = obj?.tcodeMap?.reconcileGl || `Standard ${ctx.effectiveModule}-to-GL Reconciliation Report`;
+          const sproPath = obj?.spro || `SPRO -> Financial Accounting -> ${ctx.effectiveModule} -> Postings to General Ledger`;
+
+          return {
+            title: `${target} — Transfer Postings to General Ledger (${ctx.effectiveModule})`,
+            approach: `Transfer aggregated ${target} totals to General Ledger via ${transferTool}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""} and verify subledger-to-GL tie-out via ${reconcileTool}, rather than posting manual standalone journal entries in FI-GL.`,
+            steps: [
+              `1. Verify Subledger Prerequisites & Posting Periods: Confirm closed/ready reconciliation keys or periodic run prerequisites in ${ctx.effectiveModule} and verify open FI posting periods (OB52) for the target posting date.`,
+              `2. Simulate Transfer Run in QA: Launch ${transferTool}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""}, enter Company Code, run/key selection parameters, and execute a simulation/test run first for "${ctx.sig.primarySymptom}".`,
+              `3. Execute Live Transfer & Inspect Spool/Logs: Run the update transfer, verify the generated FI-GL summary/reconciliation documents, and check ${sproPath} if account determination or summarization variants require adjustment.`,
+              `4. Reconcile Subledger to General Ledger: Execute ${reconcileTool} to verify zero variance between ${ctx.effectiveModule} subledger totals and FI-GL balances before production sign-off.`
+            ],
+            risks: [
+              "Do not use manual G/L journal transactions (such as FB50 or F-02) to manually recreate subledger transfers—this breaks subledger-to-GL reconciliation and risks duplicate postings.",
+              "Verify reconciliation key closure/status and account determination settings in QA before running live transfers in production."
+            ]
+          };
+        }
       },
       {
         id: "DELETE_CLEANUP",
@@ -1017,10 +1056,10 @@ RULES:
       {
         id: "POST_DOCUMENT",
         label: "Document & Journal Posting",
-        keywords: ["post", "journal", "entry", "manual document", "fb50", "f-02", "fpe1", "voucher"],
+        keywords: ["journal", "manual document", "fb50", "f-02", "fpe1", "voucher", "post a ", "post manual"],
         applies: (obj, ctx) => {
           const target = obj ? obj.label : `${ctx.effectiveModule} Accounting Document`;
-          const postFlow = obj?.tcodeMap?.post || "FB50 / F-02 (Verify: FB03, Reverse: FB08)";
+          const postFlow = obj?.tcodeMap?.post || `Standard ${ctx.effectiveModule} Document Posting Transaction`;
 
           return {
             title: `${target} Posting Guide (${ctx.effectiveModule})`,
@@ -1043,7 +1082,7 @@ RULES:
     function inferDynamicTopic(rawText, effectiveModule) {
       const cleaned = rawText
         .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+to|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
-        .replace(/^(configure|define|maintain|create|set\s+up|check|view|display|clear|reverse|delete)\s+/i, "")
+        .replace(/^(configure|define|maintain|create|set\s+up|check|view|display|clear|reverse|delete|transfer)\s+/i, "")
         .split(/[.!?\n]/)[0]
         .trim();
 
@@ -1067,7 +1106,10 @@ RULES:
       }[modUpper] || `SPRO -> ${effectiveModule || "SAP Customizing"}`;
 
       const scopedTcodeMap = {};
-      if (intentId === "CONFIG_IMG") {
+      if (intentId === "TRANSFER_SUBLEDGER_TO_GL") {
+        scopedTcodeMap.transferGl = `Standard ${effectiveModule} Periodic / Subledger-to-GL Transfer Run`;
+        scopedTcodeMap.reconcileGl = `Standard ${effectiveModule}-to-GL Reconciliation Report`;
+      } else if (intentId === "CONFIG_IMG") {
         scopedTcodeMap.config = `IMG Activity under: ${moduleSproBase} (${topicLabel})`;
       } else if (intentId === "INQUIRY_REPORT") {
         scopedTcodeMap.inquiryTcode = `Standard ${effectiveModule} Display / Line-Item or Table/IMG Browser (SE16N / SPRO)`;
@@ -1101,8 +1143,8 @@ RULES:
         for (const kw of obj.keywords) {
           if (lower.includes(kw)) score += 10 + kw.length;
         }
-        if (score > 0 && obj.modules.includes(modUpper)) {
-          score += 6;
+        if (obj.modules.includes(modUpper)) {
+          score += score > 0 ? 8 : 6;
         }
         if (score > bestObjScore) {
           bestObjScore = score;
@@ -1124,7 +1166,9 @@ RULES:
       }
 
       if (!bestIntent && mode === "process") {
-        if (lower.includes("clear") || lower.includes("settle")) {
+        if (/\btransfer\b/.test(lower) && /\b(fi|gl|general ledger)\b/.test(lower)) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "TRANSFER_SUBLEDGER_TO_GL");
+        } else if (lower.includes("clear") || lower.includes("settle")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
         } else if (lower.includes("reverse") || lower.includes("cancel")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "REVERSE_RESET");
@@ -1300,6 +1344,7 @@ RULES:
             };
 
         const INTENT_TCODE_KEYS = {
+          TRANSFER_SUBLEDGER_TO_GL: ["transferGl", "reconcileGl"],
           CONFIG_IMG: ["config", "maintain", "inquiryTcode"],
           CLEAR_SETTLE: ["clearTcode", "inquiryTcode"],
           INQUIRY_REPORT: ["inquiryTcode"],
@@ -1311,7 +1356,7 @@ RULES:
           POST_DOCUMENT: ["post", "create"]
         };
 
-        const allowedKeys = INTENT_TCODE_KEYS[intent?.id] || ["create", "post", "maintain", "config", "inquiryTcode"];
+        const allowedKeys = INTENT_TCODE_KEYS[intent?.id] || ["create", "post", "transferGl", "maintain", "config", "inquiryTcode"];
         const relevantTcodes = obj?.tcodeMap
           ? Object.entries(obj.tcodeMap)
               .filter(([key]) => allowedKeys.includes(key))
@@ -1802,7 +1847,8 @@ RULES:
     document.getElementById("clearKeyBtn")?.addEventListener("click", () => {
       localStorage.removeItem(STORAGE_API_KEY);
       els.apiKeyInput.value = "";
-      els.statusNote.textContent = "Cleared stored API key.";
+      els.settingsModal.classList.remove("open");
+      els.statusNote.textContent = "Cleared Gemini API key from local browser storage.";
     });
 
     saveKbItems(getKbItems());
