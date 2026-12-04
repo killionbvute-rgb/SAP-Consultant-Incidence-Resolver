@@ -1133,6 +1133,83 @@ RULES:
       };
     }
 
+    function sanitizeDynamicSubject(rawText, effectiveModule) {
+      const stripped = String(rawText || "")
+        .replace(/spro\s*->[\s\S]*$/i, "")
+        .replace(/search\s+img\s+activity\s+for\s+["']?[^"'\n]+["']?/gi, "")
+        .replace(/\b(img\s+activity|customizing\s+path|fiori\s+app\s+reference)\b/gi, "")
+        .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+(to)?|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
+        .split(/[.!?\n]/)[0]
+        .trim();
+
+      if (!stripped || stripped.length > 76) {
+        return `${effectiveModule || "SAP"} Process`;
+      }
+      return stripped.replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    const ADDITIVE_CONTROL_MIGRATION_INTENT = {
+      id: "ADDITIVE_CONTROL_MIGRATION",
+      label: "Dynamic Control / Workflow / Commitment State for Migration",
+      applies: (obj, ctx) => {
+        const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
+        const mod = ctx.effectiveModule || "SAP";
+        const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+        const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
+
+        const scopeDetail = isFm
+          ? "Funds Management (FI-FM) commitment update / migration window controls"
+          : isWorkflow
+            ? `${mod} workflow / approval controls for data migration`
+            : `${mod} operational control / migration window settings`;
+
+        return {
+          title: `${subject} (${mod})`,
+          approach: `Manage ${scopeDetail} dynamically for "${subject}" in a test/QA client first, validate a pilot migration load, and restore/re-enable controls before production cutover closes.`,
+          steps: [
+            `1. Scope Target & Migration Window: Confirm the ${mod} scope (company code, FM area/fiscal year or document/workflow type, and migration batch) for "${subject}".`,
+            `2. Locate Active Control Without Altering Master Data: Inspect the ${isFm ? "FM Area / Update Profile / Commitment Update customizing under SPRO -> Public Sector Management -> Funds Management Government" : isWorkflow ? "workflow template, event linkage, or approval rule for the target documents" : `customizing or configuration switch governing ${scopeDetail}`}.`,
+            `3. Test in QA With Pilot Migration Data: Apply the setting in QA (with transport/change tracking where required), run a test migration batch, and confirm expected behavior and open posting periods (OB52).`,
+            `4. Cut Over, Re-Enable & Reconcile: Execute the migration window, re-enable any temporarily deactivated workflow or commitment control before live business operations resume, and reconcile balances/open items.`
+          ],
+          risks: [
+            "Avoid editing unrelated master records (such as G/L accounts in FS00) when resolving a workflow, approval, or commitment/migration control.",
+            "Always restore temporary migration bypasses/deactivations and reconcile balances before closing cutover."
+          ]
+        };
+      }
+    };
+
+    function resolveAdditiveOverride(ctx) {
+      const hasToggleVerb = /\b(deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable)\b/i.test(ctx.lower);
+      const hasControlOrMigration = /\b(workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data)\b/i.test(ctx.lower);
+
+      if (!hasToggleVerb || !hasControlOrMigration) {
+        return null;
+      }
+
+      const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
+      const modUpper = (ctx.effectiveModule || "SAP").toUpperCase();
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${modUpper} ${ctx.rawText}`);
+
+      const sproPath = isFm
+        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
+        : `SPRO -> ${modUpper} Customizing (${subject})`;
+
+      return {
+        obj: {
+          label: subject,
+          modules: [modUpper],
+          keywords: [],
+          tcodeMap: {},
+          spro: sproPath,
+          s4App: ctx.isS4 ? `S/4HANA Fiori / Customizing for ${modUpper} (${subject})` : ""
+        },
+        intent: ADDITIVE_CONTROL_MIGRATION_INTENT,
+        isStaticDomain: false
+      };
+    }
+
     function resolveIntentAndObject(ctx) {
       const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
 
