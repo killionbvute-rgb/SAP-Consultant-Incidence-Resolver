@@ -921,8 +921,59 @@ RULES:
       }
     ];
 
+    function inferDynamicTopic(rawText, effectiveModule) {
+      const cleaned = rawText
+        .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+to|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
+        .replace(/^(configure|define|maintain|create|set\s+up|check|view|display|clear|reverse|delete)\s+/i, "")
+        .split(/[.!?\n]/)[0]
+        .trim();
+
+      const shortTopic = cleaned.length > 0 && cleaned.length <= 64 ? cleaned : `${effectiveModule} Subject`;
+      return shortTopic.replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    function buildDynamicObject(topicLabel, effectiveModule, intentId, isS4) {
+      const modUpper = (effectiveModule || "").toUpperCase();
+      const moduleSproBase = {
+        "FI-AP": "SPRO -> Financial Accounting -> Accounts Payable",
+        "FI-AR": "SPRO -> Financial Accounting -> Accounts Receivable",
+        "FI-GL": "SPRO -> Financial Accounting -> Financial Accounting Global Settings / G/L Accounts",
+        "FI": "SPRO -> Financial Accounting",
+        "FI-AA": "SPRO -> Financial Accounting -> Asset Accounting",
+        "FI-CA": "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable",
+        "MM": "SPRO -> Materials Management",
+        "MM-IV": "SPRO -> Materials Management -> Logistics Invoice Verification",
+        "SD": "SPRO -> Sales and Distribution",
+        "CO": "SPRO -> Controlling"
+      }[modUpper] || `SPRO -> ${effectiveModule || "SAP Customizing"}`;
+
+      const scopedTcodeMap = {};
+      if (intentId === "CONFIG_IMG") {
+        scopedTcodeMap.config = `IMG Activity under: ${moduleSproBase} (${topicLabel})`;
+      } else if (intentId === "INQUIRY_REPORT") {
+        scopedTcodeMap.inquiryTcode = `Standard ${effectiveModule} Display / Line-Item or Table/IMG Browser (SE16N / SPRO)`;
+      } else if (intentId === "CLEAR_SETTLE") {
+        scopedTcodeMap.clearTcode = `Standard ${effectiveModule} Clearing / Settlement Transaction`;
+      } else if (intentId === "REVERSE_RESET") {
+        scopedTcodeMap.reverse = `Standard ${effectiveModule} Reversal / Reset Transaction`;
+      } else if (intentId === "MASS_CREATE") {
+        scopedTcodeMap.mass = isS4 ? "SAP S/4HANA Migration Cockpit / Mass Template" : "LSMW / Standard Mass Maintenance";
+      } else if (intentId === "DELETE_CLEANUP") {
+        scopedTcodeMap.deleteFlag = `Standard ${effectiveModule} Deletion Flag / Archiving (SARA)`;
+      }
+
+      return {
+        label: topicLabel,
+        modules: [modUpper],
+        keywords: [],
+        tcodeMap: scopedTcodeMap,
+        spro: `${moduleSproBase} -> Search IMG activity for "${topicLabel}"`,
+        s4App: isS4 ? `Manage / Configure "${topicLabel}" in S/4HANA Fiori App Finder` : ""
+      };
+    }
+
     function resolveIntentAndObject(ctx) {
-      const { lower, modUpper, mode } = ctx;
+      const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
 
       let bestObj = null;
       let bestObjScore = 0;
@@ -931,7 +982,9 @@ RULES:
         for (const kw of obj.keywords) {
           if (lower.includes(kw)) score += 10 + kw.length;
         }
-        if (obj.modules.includes(modUpper)) score += 6;
+        if (score > 0 && obj.modules.includes(modUpper)) {
+          score += 6;
+        }
         if (score > bestObjScore) {
           bestObjScore = score;
           bestObj = obj;
@@ -951,23 +1004,27 @@ RULES:
         }
       }
 
-      if (!bestIntent && mode === "process" && bestObj) {
+      if (!bestIntent && mode === "process") {
         if (lower.includes("clear") || lower.includes("settle")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
         } else if (lower.includes("reverse") || lower.includes("cancel")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "REVERSE_RESET");
         } else if (lower.includes("check") || lower.includes("display") || lower.includes("view") || lower.includes("balance") || lower.includes("line item")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "INQUIRY_REPORT");
+        } else if (lower.includes("configure") || lower.includes("define ") || lower.includes("customizing") || lower.includes("spro")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "CONFIG_IMG");
         } else if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
-        } else if (bestObj === OBJECT_DOMAINS.FICA_CONTRACT || bestObj === OBJECT_DOMAINS.GL_ACCOUNT) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "POST_DOCUMENT");
-        } else {
+        } else if (bestObj) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
         }
       }
 
-      return { obj: bestObjScore > 0 ? bestObj : null, intent: bestIntent };
+      const resolvedObj = bestObjScore > 0
+        ? bestObj
+        : buildDynamicObject(inferDynamicTopic(rawText, effectiveModule), effectiveModule, bestIntent?.id, isS4);
+
+      return { obj: resolvedObj, intent: bestIntent, isStaticDomain: bestObjScore > 0 };
     }
 
     function findMatchingKbNotes(effectiveModule, rawText) {
@@ -1021,9 +1078,28 @@ RULES:
               ]
             };
 
+        const INTENT_TCODE_KEYS = {
+          CONFIG_IMG: ["config", "maintain", "inquiryTcode"],
+          CLEAR_SETTLE: ["clearTcode", "inquiryTcode"],
+          INQUIRY_REPORT: ["inquiryTcode"],
+          REVERSE_RESET: ["reverse", "inquiryTcode"],
+          MASS_CREATE: ["create", "mass"],
+          DELETE_CLEANUP: ["deleteFlag", "numberRange", "archiveObj"],
+          PERIOD_CONTROL: ["maintain", "numberRange"],
+          MASTER_MAINTAIN: ["create", "maintain"],
+          POST_DOCUMENT: ["post", "create"]
+        };
+
+        const allowedKeys = INTENT_TCODE_KEYS[intent?.id] || ["create", "post", "maintain", "config", "inquiryTcode"];
+        const relevantTcodes = obj?.tcodeMap
+          ? Object.entries(obj.tcodeMap)
+              .filter(([key]) => allowedKeys.includes(key))
+              .map(([, val]) => val)
+          : [];
+
         const navSummary = [];
-        if (obj?.tcodeMap) {
-          navSummary.push(`GUI / Transaction Entry Points: ${Object.values(obj.tcodeMap).join(" · ")}`);
+        if (relevantTcodes.length) {
+          navSummary.push(`GUI / Transaction Entry Points: ${relevantTcodes.join(" · ")}`);
         }
         if (isS4 && obj?.s4App) {
           navSummary.push(`S/4HANA Fiori App Reference: ${obj.s4App}`);
@@ -1065,7 +1141,7 @@ RULES:
       const primaryFix = sig.hasVariance
         ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Widening or suppressing tolerance limits masks real over-billing or GR/IR discrepancies."
         : obj
-          ? `Best Fix: Resolve "${sig.primarySymptom}" at its ${obj.label} root cause (${tcodeHints}) rather than suppressing messages or altering tables directly.`
+          ? `Best Fix: Resolve "${sig.primarySymptom}" at its ${obj.label} root cause (${tcodeHints || obj.spro}) rather than suppressing messages or altering tables directly.`
           : `Best Fix: Resolve "${sig.primarySymptom}" at its upstream data or configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
 
       const secondaryNote = sig.hasCommunityConflict
@@ -1075,7 +1151,7 @@ RULES:
       const diagnosticItems = [
         "Inspect the affected document, item lines, posting date/period (OB52), and any linked PO/GR, clearing, or master records.",
         obj?.spro ? `Verify related customizing and assignments under ${obj.spro} in a test/QA client.` : "Verify active configuration, tolerance/validation rules, and authorizations in a test/QA client.",
-        obj ? `Check related ${obj.label} transactions (${tcodeHints}) and confirm the fix in QA before production.` : "Confirm the resolution in QA/test first and check transport or period-control dependencies."
+        obj ? `Check related ${obj.label} transactions (${tcodeHints || obj.spro}) and confirm the fix in QA before production.` : "Confirm the resolution in QA/test first and check transport or period-control dependencies."
       ];
 
       const sections = [
