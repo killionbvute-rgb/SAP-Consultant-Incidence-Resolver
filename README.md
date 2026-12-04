@@ -1,22 +1,28 @@
-# SAP Consultant Incidence Resolver
+# SAP Consultant Co-Pilot
 
-A browser-based troubleshooting and process-navigation assistant designed for SAP consultants working across SAP For Me (SAP Notes/KBAs), SAP Community threads, and client incidents.
+A browser-based incident triage, process-navigation, and cutover-planning assistant for SAP consultants working across SAP ERP (ECC 6.0 / S/4HANA), SAP For Me (SAP Notes/KBAs), SAP Community threads, and Project Manager handoffs.
 
 ## Key Features
 
-- **Dual-Mode Workflow (`Auto-Detect`, `Incident Triage`, `Process Guide`):**
-  - **Incident Triage:** Synthesizes error context, SAP Note/KBA snippets, and SAP Community threads into a structured resolution path, highlights thread disagreements or release mismatches, and drafts a ticket closure summary.
-  - **Process Guide:** Helps consultants navigate natural-language "how-to" tasks (such as creating multiple similar assets) by stating assumptions and design choices first, outlining options, and walking through execution steps and pitfalls.
-- **SAP Governance Guardrails:** Enforces provenance labeling (official SAP Notes/KBAs vs. Community discussions), flags version/architecture drift (e.g., S/4HANA On-Premise vs. Public Cloud, ECC 6.0, BTP), and avoids inventing unverified T-codes or Note numbers.
-- **Verified Knowledge Base & Prompt Export:** Lets users save resolved cases locally for reuse and view or copy the underlying system prompt.
+- **Workflow Modes (`Auto-Detect`, `Incident Triage`, `Process Guide`, `Cutover Plan`):**
+  - **Incident Triage & Root Cause:** Synthesizes error context, tolerance/document/period checks, and S/4HANA conversion checks into a structured resolution path, flags release/landscape drift (e.g., S/4HANA On-Premise vs. Public Cloud, ECC 6.0, BTP), and drafts a ticket closure summary.
+  - **Guided Process / Config Walkthrough:** Helps consultants execute natural-language "how-to" and customizing tasks (such as creating multiple similar assets or maintaining posting periods) with system entry points, QA-first steps, and key pitfalls to avoid.
+  - **Cutover Plan & PM Handoff:** Builds sequenced cutover phases and a PM-ready handoff summary across two tracks:
+    - **Greenfield (New Implementation):** Legacy cut-off and freeze, data extraction/cleansing, migration loads, and **Trial Balance (TB)** + open-item reconciliations before PM sign-off.
+    - **Brownfield (System Conversion / Upgrade):** Pre-conversion readiness/simplification checks, `SUM` conversion windows, custom code/modification checks (`ATC`, `SPDD`, `SPAU`), and post-conversion balance/process checks.
+- **S/4HANA Conversion & Migration Support:**
+  - **Simplification Item Check (`/SDF/RC_START_CHECK`):** Guides consultants to inspect results in client `000` (or via `SUM`), separate conversion-blocking consistency errors from warnings or post-conversion tasks, remediate or document eligible exemptions with clear ownership, and re-run before conversion.
+  - **Finance Migration Monitor (`FINS_MIG_STATUS` / Migration Cockpit):** Guides consultants to inspect failed activity logs and message numbers, separate root-cause fixes from permitted error acceptance, and reset/repeat migration steps in sequence before final consistency checks and PM sign-off.
+- **Drill Down, Verified KB & Prompt View:** Use **Drill Down** on generated outputs to expand specific steps or sign-off gates, save verified summaries locally in browser `localStorage` under **Verified KB**, and view the system prompt or configure an optional Gemini API key (`gemini-2.5-flash`).
 
 ## How to Run Locally or on GitHub Pages
 
-1. Open `sap-consultant-copilot.html` directly in a modern browser (Chrome, Edge, Firefox), **or** enable **GitHub Pages** in repository **Settings -> Pages** (deploy from branch `main`, folder `/ (root)`).
-2. Enter your API key in the app interface (if configured for live AI calls) or use the built-in sample scenarios to test the layout and workflow.
+1. Open `sap-consultant-copilot.html` directly in a modern browser (Chrome, Edge, Firefox), or enable GitHub Pages in repository **Settings -> Pages** (deploy from branch `main`, folder `/ (root)`).
+2. Enter a Gemini API key in **API Key** (optional; the app also works without an API key via its built-in synthesis engine) or use the built-in sample scenarios to test the workflow.
 
-## Data & Security Notes
+## Running Automated Tests
 
-- **Do not paste sensitive client data:** Avoid entering confidential client names, proprietary system details, or production credentials during testing.
-- **Local storage:** Any saved Verified Knowledge Base items or settings stored in browser `localStorage` stay on the individual user's device unless exported.
-- **Human verification required:** Always verify SAP Note numbers, T-codes/apps, transport impacts, and configuration steps in an appropriate non-production environment before applying changes.
+Run the automated test suite locally with Node.js (Node 18+):
+
+```bash
+node test-copilot.js
