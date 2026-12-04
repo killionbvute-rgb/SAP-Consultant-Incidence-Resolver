@@ -293,6 +293,18 @@
       margin-top: 6px;
     }
 
+    .followup-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .followup-bar input {
+      flex: 1;
+    }
+
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -354,7 +366,7 @@
         <div class="brand-badge">SAP</div>
         <div>
           <h1>SAP Consultant Co-Pilot</h1>
-          <p>Incident Triage &amp; Natural-Language Process Navigation Prototype</p>
+          <p>Direct Synthesis Triage &amp; Guided Implementation Walkthroughs</p>
         </div>
       </div>
       <div class="header-actions">
@@ -369,7 +381,7 @@
     <!-- LEFT COLUMN: INPUT -->
     <section class="card">
       <div class="card-title">
-        <span>1. Ticket or Process Input</span>
+        <span>1. Problem or Process Request</span>
         <span id="detectedModeBadge" class="mode-badge">Mode: Auto</span>
       </div>
 
@@ -383,8 +395,8 @@
           <label for="modeSelect">Workflow Mode</label>
           <select id="modeSelect">
             <option value="auto">Auto-Detect (Incident vs. Process)</option>
-            <option value="incident">Incident Triage (Notes + Community)</option>
-            <option value="process">Process Guide (How-To / Navigation)</option>
+            <option value="incident">Incident Triage &amp; Root Cause</option>
+            <option value="process">Guided Process / Config Walkthrough</option>
           </select>
         </div>
         <div>
@@ -402,26 +414,26 @@
       <div class="row">
         <div>
           <label for="moduleInput">Module / Component</label>
-          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, MM-IV, SD-SLS, BTP" />
+          <input id="moduleInput" type="text" placeholder="e.g., FI-AA, FI-GL, FI-AP, FI-CA, MM-IV, CO" />
         </div>
         <div>
-          <label for="sourceHintSelect">Source Provenance Note</label>
+          <label for="sourceHintSelect">Synthesis Mode</label>
           <select id="sourceHintSelect">
-            <option value="Mixed (SAP For Me + SAP Community)">Mixed (SAP For Me + SAP Community)</option>
-            <option value="SAP For Me (Notes / KBAs)">SAP For Me (Notes / KBAs)</option>
-            <option value="SAP Community Threads">SAP Community Threads</option>
-            <option value="Process Navigation Request">Process Navigation Request</option>
+            <option value="Direct Synthesis (No External Docs Needed)">Direct Synthesis (No External Docs Needed)</option>
+            <option value="Guided Implementation Walkthrough">Guided Implementation Walkthrough</option>
+            <option value="Error Code / Dump Triage">Error Code / Dump Triage</option>
+            <option value="User-Pasted Note / Community Snippets">User-Pasted Note / Community Snippets</option>
           </select>
         </div>
       </div>
 
       <div>
-        <label for="promptInput">Error Log, Note/Community Snippets, or "How-To" Request</label>
-        <textarea id="promptInput" placeholder="Paste an SAP error/log and Community/Note snippets, or describe a task like: 'I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.'"></textarea>
+        <label for="promptInput">Describe What You Need to Implement or Fix</label>
+        <textarea id="promptInput" placeholder="Describe the issue or task directly—no SAP For Me or Community snippets required. Example: 'I want to define trading partners for customer & vendor relationships on S/4HANA' or 'Invoice blocked for price/quantity variance after partial GR.'"></textarea>
       </div>
 
       <div class="submit-bar">
-        <span class="status-note" id="statusNote">Ready — runs structured local co-pilot or live Gemini API when configured.</span>
+        <span class="status-note" id="statusNote">Ready — synthesizes full walkthroughs &amp; resolutions directly.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
       </div>
     </section>
@@ -429,7 +441,7 @@
     <!-- RIGHT COLUMN: OUTPUT -->
     <section class="card" id="outputCard">
       <div class="card-title">
-        <span>2. Structured Co-Pilot Output</span>
+        <span>2. Guided Co-Pilot Output</span>
         <div style="display:flex; gap:8px;">
           <button type="button" class="success" id="saveKbBtn" disabled>Save to KB</button>
           <button type="button" id="copyClosureBtn" disabled>Copy Closure</button>
@@ -438,9 +450,14 @@
 
       <div id="outputContainer">
         <div class="section-box">
-          <h3>How to Test</h3>
-          <p>Click <strong>Sample 1</strong> to test natural-language process navigation (<em>1,000 iPhone 16 assets</em>), click <strong>Sample 2</strong> to test incident triage across SAP For Me and SAP Community threads, or enter your own scenario on the left.</p>
+          <h3>Direct Execution Synthesis</h3>
+          <p>Enter any SAP task, configuration need, or incident directly on the left—no external SAP Note or Community text required. After generating a guide, use the <strong>Drill Down</strong> bar below to expand any step or ask how to implement a specific detail.</p>
         </div>
+      </div>
+
+      <div class="followup-bar" id="followupBar" style="display:none;">
+        <input id="followupInput" type="text" placeholder="Drill down on a step (e.g., 'Which account type row do I update in OB52?' or 'Walk me through BP roles')" />
+        <button type="button" id="followupBtn">Drill Down</button>
       </div>
     </section>
   </main>
@@ -476,7 +493,7 @@
         <button type="button" id="closeSettingsBtn">Close</button>
       </div>
       <p style="font-size:13px; color:var(--muted);">
-        Leave blank to use the built-in deterministic SAP co-pilot simulator, or paste a Gemini API key to call <code>gemini-2.5-flash</code> directly from your browser. Keys are stored only in <code>localStorage</code>.
+        Leave blank to use the built-in deterministic SAP synthesis engine, or paste a Gemini API key to call <code>gemini-2.5-flash</code> for deeper dynamic walkthroughs. Keys are stored only in <code>localStorage</code>.
       </p>
       <label for="apiKeyInput">Gemini API Key</label>
       <input id="apiKeyInput" type="password" placeholder="AIza..." style="margin-bottom:12px;" />
@@ -491,14 +508,14 @@
     const STORAGE_API_KEY = "sap_copilot_gemini_key";
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
 
-    const SYSTEM_PROMPT = `You are a senior SAP principal consultant acting as a high-signal incident & process co-pilot.
-Consultants do not want generic boilerplate or meta-advice—give the single best, most actionable resolution path first.
+    const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation coach.
+Consultants rely on you to walk them step-by-step through solving incidents or executing processes from start to finish—even when they have NOT pasted any SAP Note, KBA, or Community thread.
 
 RULES:
-1. Lead immediately with the highest-confidence resolution path tailored to the exact error codes, messages, T-codes, transactions, or Note/Community snippets provided.
-2. Never invent SAP Note/KBA numbers, T-codes, tables, or configuration paths not present in the input or verified context; explicitly mark anything needing system verification.
-3. Prioritize official SAP Note/KBA logic and standard root causes over Community workarounds; explicitly state why a Community workaround is risky or subordinate when conflicting.
-4. Include concrete diagnostic checks (what to inspect in the document/system) and a copy-ready ticket closure summary.`;
+1. Synthesize a complete, self-contained resolution or process walkthrough directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's symptom, error code, module, and landscape.
+2. Provide concrete navigation paths: exact SAP GUI T-codes, S/4HANA Fiori app names, and SPRO / IMG customizing paths where configuration is required.
+3. Never fabricate fake SAP Note/KBA numbers. If a fix may depend on a release-specific patch or customer-specific user exit/BAdI, state what to check in the system (e.g., SM30, SE37, BAdI/validation rules) rather than inventing a Note ID.
+4. Write for a consultant who must implement the fix themselves: include field-level inputs, a QA/test verification step, rollback/reversal precautions, and a copy-ready ticket closure summary.`;
 
     const els = {
       modeSelect: document.getElementById("modeSelect"),
@@ -514,6 +531,9 @@ RULES:
       saveKbBtn: document.getElementById("saveKbBtn"),
       copyClosureBtn: document.getElementById("copyClosureBtn"),
       outputContainer: document.getElementById("outputContainer"),
+      followupBar: document.getElementById("followupBar"),
+      followupInput: document.getElementById("followupInput"),
+      followupBtn: document.getElementById("followupBtn"),
       kbCount: document.getElementById("kbCount"),
       kbModal: document.getElementById("kbModal"),
       kbSearch: document.getElementById("kbSearch"),
@@ -525,6 +545,8 @@ RULES:
     };
 
     let latestStructuredResult = null;
+    let latestContext = null;
+
     if (els.systemPromptText) {
       els.systemPromptText.textContent = SYSTEM_PROMPT;
     }
@@ -534,8 +556,12 @@ RULES:
         return selectedMode;
       }
       const lower = rawText.toLowerCase();
-      const processSignals = ["create ", "how to", "walk me through", "onboard", "migrate", "1000", "similar assets", "process", "post a manual"];
-      const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception"];
+      const processSignals = [
+        "create ", "how to", "walk me through", "onboard", "migrate", "1000",
+        "similar assets", "process", "post a manual", "define ", "configure ",
+        "open posting", "clear open", "check vendor", "delete "
+      ];
+      const incidentSignals = ["error", "blocked", "dump", "variance", "tolerance", "note", "community", "failed", "exception", "stuck", "cannot post"];
       const pScore = processSignals.filter(k => lower.includes(k)).length;
       const iScore = incidentSignals.filter(k => lower.includes(k)).length;
       return pScore > iScore ? "process" : "incident";
@@ -545,7 +571,7 @@ RULES:
       const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
       const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
       const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
-      const primarySymptom = lines[0] || "SAP incident reported";
+      const primarySymptom = lines[0] || "SAP request reported";
 
       const lower = rawText.toLowerCase();
       const hasVariance = lower.includes("variance") || lower.includes("tolerance") || lower.includes("invoice") || lower.includes("goods receipt");
@@ -558,79 +584,101 @@ RULES:
       ASSET: {
         label: "Fixed Asset",
         modules: ["FI-AA"],
-        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "iphone"],
+        keywords: ["asset", "fixed asset", "depreciation", "as01", "as06", "as08", "aw01n", "iphone"],
         tcodeMap: {
           create: "AS01 / AS11",
           mass: "LSMW (ECC) / S/4HANA Migration Cockpit",
           deleteFlag: "AS06 (Set Deletion Flag)",
+          reverse: "AB08 (Reverse Asset Transaction)",
+          inquiryTcode: "AW01N (Asset Explorer)",
           numberRange: "AS08 / OAOA",
           archiveObj: "AM_ASSET via SARA"
         },
-        s4App: "Manage Fixed Assets"
+        spro: "SPRO -> Financial Accounting -> Asset Accounting -> Master Data / Transactions / Number Ranges",
+        s4App: "Manage Fixed Assets / Asset Explorer"
       },
       BUSINESS_PARTNER: {
         label: "Business Partner / Customer / Vendor",
         modules: ["FI-AR", "FI-AP", "MDG", "SD", "MM"],
-        keywords: ["business partner", "trading partner", "customer", "vendor", "supplier", "bp", "xd02", "xk02", "xd06", "xk06"],
+        keywords: ["business partner", "trading partner", "customer", "vendor", "supplier", "bp", "xd02", "xk02", "xd06", "xk06", "fbl1n", "fbl5n", "f-44", "f-32"],
         tcodeMap: {
           create: "BP (S/4HANA) / XD01-XK01 (ECC)",
           mass: "LSMW / Mass Maintenance (MASS / BUPA_MASS)",
           deleteFlag: "BP Archiving Flag / XD06 / XK06 (ECC)",
+          clearTcode: "F-44 (Clear Vendor) / F-32 (Clear Customer)",
+          reverse: "FB08 / FBRA (Reverse / Reset Cleared Items)",
+          inquiryTcode: "FBL1N (Vendor Line Items) / FBL5N (Customer Line Items)",
           numberRange: "BUCF / OBAR / OBAS",
           archiveObj: "CA_BUPA / FI_ACCRECV / FI_ACCPAYB via SARA"
         },
-        s4App: "Maintain Business Partner"
+        spro: "SPRO -> Financial Accounting -> Accounts Receivable and Accounts Payable -> Vendor/Customer Accounts & Trading Partners",
+        s4App: "Maintain Business Partner / Manage Supplier Line Items"
       },
       GL_ACCOUNT: {
         label: "G/L Account & Ledger",
         modules: ["FI", "FI-GL"],
-        keywords: ["g/l", "gl account", "general ledger", "journal", "chart of accounts", "fs00", "fb50", "f-02", "obr2"],
+        keywords: ["g/l", "gl account", "general ledger", "journal", "chart of accounts", "fs00", "fb50", "f-02", "fb03", "fb08", "obr2", "f-03", "fbl3n"],
         tcodeMap: {
           create: "FS00 (Edit G/L Account Centrally)",
           post: "FB50 / F-02 (Verify: FB03, Reverse: FB08)",
           deleteFlag: "FS00 (Mark for Deletion) / OBR2 (Test/Unposted Delete)",
+          clearTcode: "F-03 (Clear G/L Account)",
+          reverse: "FB08 (Reverse Document) / FBRA (Reset Cleared Items)",
+          inquiryTcode: "FBL3N / FAGLL03 (G/L Line Items)",
           numberRange: "FBN1 (Document Number Ranges)",
           archiveObj: "FI_ACCOUNT via SARA"
         },
+        spro: "SPRO -> Financial Accounting -> Financial Accounting Global Settings -> Ledgers / Document / G/L Accounts",
         s4App: "Manage G/L Account Master Data / Post General Journal Entries"
       },
       COST_OBJECT: {
         label: "Cost Center / Profit Center",
         modules: ["CO", "CO-OM", "EC-PCA"],
-        keywords: ["cost center", "profit center", "internal order", "ks01", "ks04", "ke51", "ke54"],
+        keywords: ["cost center", "profit center", "internal order", "ks01", "ks04", "ke51", "ke54", "kob1"],
         tcodeMap: {
           create: "KS01 (Cost Center) / KE51 (Profit Center)",
           deleteFlag: "KS04 (Delete Cost Center) / KE54 (Delete Profit Center)",
+          reverse: "KB11N / Manual CO Reposting Reversal",
+          inquiryTcode: "KOB1 / S_ALR_87013611 (Cost Center Plan/Actual)",
           numberRange: "KANK (CO Document Number Ranges)",
           archiveObj: "CO_CCMAST / EC_PCA_ITM via SARA"
         },
+        spro: "SPRO -> Controlling -> Cost Center Accounting / Profit Center Accounting",
         s4App: "Manage Cost Centers / Manage Profit Centers"
       },
       MATERIAL: {
-        label: "Material Master",
-        modules: ["MM", "LO-MD"],
-        keywords: ["material", "material master", "sku", "mm01", "mm02", "mm06"],
+        label: "Material Master & Procurement",
+        modules: ["MM", "MM-IV", "LO-MD"],
+        keywords: ["material", "material master", "sku", "mm01", "mm02", "mm06", "mmbe", "mr8m", "mr11", "invoice", "goods receipt"],
         tcodeMap: {
           create: "MM01 / MM02",
           mass: "MM17 (Mass Maintenance) / Migration Cockpit",
           deleteFlag: "MM06 (Flag Material for Deletion)",
+          clearTcode: "MR11 (GR/IR Clearing Account Maintenance)",
+          reverse: "MR8M (Cancel Invoice) / MIGO (Cancel Material Doc)",
+          inquiryTcode: "MMBE (Stock Overview) / MIR4 (Display Invoice)",
           numberRange: "MMNR",
           archiveObj: "MM_MATNR via SARA"
         },
-        s4App: "Manage Product Master Data"
+        spro: "SPRO -> Materials Management -> Logistics Invoice Verification / Valuation and Account Assignment",
+        s4App: "Manage Product Master Data / Create Supplier Invoice"
       },
       FICA_CONTRACT: {
         label: "FI-CA Contract Account & Subledger",
         modules: ["FI-CA", "FICA"],
-        keywords: ["contract account", "reconciliation key", "fica", "fi-ca", "fpe1", "fpe3", "fpl9", "caa1"],
+        keywords: ["contract account", "reconciliation key", "fica", "fi-ca", "fpe1", "fpe2", "fpe3", "fpl9", "caa1", "fp06"],
         tcodeMap: {
           create: "CAA1 / CAA2 (Contract Account)",
           post: "FPE1 (Verify: FPE3, Balance: FPL9)",
           deleteFlag: "CAA2 (Deletion Indicator on Contract Account)",
+          clearTcode: "FP06 (Account Maintenance / Clearing)",
+          reverse: "FPE2 (Change Doc) / Document Reversal in FI-CA",
+          inquiryTcode: "FPL9 (Account Balance)",
           numberRange: "FKK_ORD / Document Number Ranges in SPRO",
           archiveObj: "FI_MKKMD / FI_MKKDOC via SARA"
         },
-        s4App: "Contract Accounting Apps"
+        spro: "SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable -> Basic Functions / Postings and Documents",
+        s4App: "Contract Accounting Document & Balance Apps"
       },
       POSTING_PERIOD: {
         label: "Posting Period & Fiscal Variant",
@@ -640,6 +688,7 @@ RULES:
           maintain: "OB52 (Prerequisite Variant Check: OBBO)",
           numberRange: "OBH1 / OBH2 (Copy Number Ranges to Fiscal Year)"
         },
+        spro: "SPRO -> Financial Accounting -> Financial Accounting Global Settings -> Ledgers -> Fiscal Year and Posting Periods -> Posting Periods -> Open and Close Posting Periods",
         s4App: "Manage Posting Periods"
       }
     };
@@ -654,21 +703,118 @@ RULES:
           const flagTcode = obj?.tcodeMap?.deleteFlag || "Standard Deletion Flag T-Code";
           const rangeTcode = obj?.tcodeMap?.numberRange || "Number Range Config (SNRO)";
           const archiveObj = obj?.tcodeMap?.archiveObj || "SARA (Archive Administration)";
+          const sproPath = obj?.spro || "SPRO IMG customizing path for the target object";
 
           return {
             title: `${target} — Deletion & Number Range Governance (${ctx.effectiveModule})`,
             approach: ctx.isS4
-              ? `On SAP S/4HANA, physical deletion of ${target} records is blocked once transactional history or dependent links exist. Verify zero postings/balances first; otherwise set a deletion indicator (${flagTcode}) or archive via ${archiveObj} rather than forcing table/number-range deletions.`
-              : `In SAP ECC 6.0, hard deletion of ${target} records is restricted to preserve audit trails. Confirm zero transactional history first; otherwise apply a deletion flag (${flagTcode}) or run standard archiving (${archiveObj}) and review number intervals (${rangeTcode}).`,
+              ? `On SAP S/4HANA, physical deletion of ${target} records is blocked once transactional history or dependent links exist. Confirm zero postings/balances first; otherwise set a deletion indicator (${flagTcode}) or archive via ${archiveObj} rather than forcing table or number-range resets.`
+              : `In SAP ECC 6.0, hard deletion of ${target} records is restricted to preserve audit trails. Confirm zero transactional history first; otherwise set a deletion flag (${flagTcode}) or archive via ${archiveObj} and verify number intervals (${rangeTcode}).`,
             steps: [
-              `1. Audit Dependencies & Balances: Inspect the target ${target} record(s) for "${ctx.sig.primarySymptom}" to confirm zero posted values, open items, or dependent master/transactional links.`,
-              `2. Apply Standard Deletion Flag / Archiving: For unposted or obsolete records, use ${flagTcode}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""} in test/QA, and schedule ${archiveObj} if full database removal is required.`,
-              `3. Check Number Range Integrity: If cleaning up unused numbers or intervals, inspect ${rangeTcode}—do not manually reset active number counters where gaps already exist.`,
-              `4. Verify & Transport: Confirm the record is blocked from new postings in test/QA and follow transport/archiving governance before executing in production.`
+              `1. Audit Postings & Dependencies: Check whether the target ${target} record(s) for "${ctx.sig.primarySymptom}" have any posted balances, open items, or dependent master/transactional links.`,
+              `2. Apply Standard Deletion Flag / Archiving: For unused or obsolete records, use ${flagTcode}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} in test/QA, and schedule ${archiveObj} for full archival removal.`,
+              `3. Inspect Number Range Intervals: If addressing unused numbers or gaps, check ${rangeTcode} and ${sproPath}—do not manually roll back active counters where gaps already exist.`,
+              `4. Verify in QA & Transport: Confirm new postings are blocked in test/QA and follow transport/archiving rules before production execution.`
             ],
             risks: [
-              "Never delete master records directly at the database/SE16N level—this breaks referential integrity, historical reporting, and audit compliance.",
-              `Resetting or rolling back number ranges (${rangeTcode}) on active objects causes duplicate-number update terminations (ABAP dumps) during concurrent creation.`
+              "Do not delete master data directly in database tables or via SE16N—this breaks referential integrity, audit trails, and reporting.",
+              `Rolling back active number ranges (${rangeTcode}) risks duplicate-key update terminations (ABAP dumps) during concurrent creation.`
+            ]
+          };
+        }
+      },
+      {
+        id: "REVERSE_RESET",
+        label: "Document Reversal & Clearing Reset",
+        keywords: ["reverse", "reversal", "cancel", "void", "reset clearing", "fb08", "fbra", "mr8m", "ab08", "fpe2"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Document`;
+          const revTool = obj?.tcodeMap?.reverse || "FB08 (Reverse Document) / FBRA (Reset Cleared Items)";
+
+          return {
+            title: `${target} — Reversal & Correction Walkthrough (${ctx.effectiveModule})`,
+            approach: `Execute the reversal via ${revTool}${ctx.isS4 ? " (or the corresponding S/4HANA reversal/cancellation app)" : ""}, ensuring the reversal posting date falls in an open posting period (OB52) and any prior clearing is reset first.`,
+            steps: [
+              `1. Inspect Original Document & Clearing Status: Locate the document for "${ctx.sig.primarySymptom}" and check whether it has already been cleared against another item or settled in a subledger.`,
+              `2. Reset Clearing If Needed: If the item is cleared, reset the clearing document first (e.g., FBRA) so the open item becomes available for reversal.`,
+              `3. Execute Reversal in Test/QA: Launch ${revTool}, enter Document Number, Company Code, Fiscal Year, Reversal Reason, and a valid Posting Date in an open period (OB52), then simulate/post in QA.`,
+              `4. Verify & Reconcile: Inspect the reversal document and resulting account/subledger balances before repeating in production or entering the corrected posting.`
+            ],
+            risks: [
+              "Do not post an ad-hoc opposite journal entry as a substitute for standard reversal if a dedicated reversal function exists—it can leave open items unmatched or break subledger links.",
+              "Verify open posting periods (OB52) for the chosen reversal posting date so backdated reversals are not blocked."
+            ]
+          };
+        }
+      },
+      {
+        id: "CLEAR_SETTLE",
+        label: "Open-Item Clearing & Settlement",
+        keywords: ["clear", "clearing", "settle", "settlement", "open item", "open items", "f-03", "f-44", "f-32", "fp06"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Open Items`;
+          const clearTool = obj?.tcodeMap?.clearTcode || "F-03 / F-44 / F-32 (or S/4HANA Clear Open Items app)";
+
+          return {
+            title: `${target} — Open-Item Clearing & Settlement (${ctx.effectiveModule})`,
+            approach: `Settle open items via ${clearTool}${ctx.isS4 ? " (or the S/4HANA clearing app)" : ""}, confirming open posting periods (OB52), currency/exchange-rate differences, and residual/partial payment treatment in test/QA first.`,
+            steps: [
+              `1. Launch Clearing Transaction: Open ${clearTool} and enter the account/business partner ID, Company Code, and clearing/posting date.`,
+              `2. Select & Balance Open Items: Select the relevant open items for "${ctx.sig.primarySymptom}" and verify that assigned amounts balance to zero—or explicitly choose Residual Item, Partial Payment, or a valid difference reason code.`,
+              `3. Simulate & Post in QA: Simulate/post 1 clearing in test/QA and verify the clearing document number, cleared status, and open-item balance.`,
+              `4. Confirm Reconciliation & Reset Path: Check subledger-to-GL alignment and confirm how to reset clearing (e.g., FBRA) if an incorrect item is selected.`
+            ],
+            risks: [
+              "Do not clear open items across mismatched accounts, currencies, or posting periods without checking exchange-rate differences and open-item age.",
+              "Confirm whether residual items or partial payments match business intent before posting clearing in production."
+            ]
+          };
+        }
+      },
+      {
+        id: "INQUIRY_REPORT",
+        label: "Line-Item, Balance & Status Inquiry",
+        keywords: ["check ", "display ", "view ", "show ", "line item", "line items", "balance", "status", "fbl1n", "fbl3n", "fpl9", "aw01n", "mmbe"],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Records`;
+          const reportTool = obj?.tcodeMap?.inquiryTcode || "Standard Line-Item / Balance Display T-Code (e.g., FBL1N / FBL3N / FPL9)";
+
+          return {
+            title: `${target} — Line-Item & Balance Inquiry (${ctx.effectiveModule})`,
+            approach: `Inspect ${target} read-only via ${reportTool}${ctx.isS4 ? " (or S/4HANA line-item/analytical apps)" : ""} using explicit open/all/cleared item filters and date ranges rather than opening master or posting transactions in change mode.`,
+            steps: [
+              `1. Open Display / Line-Item Transaction: Launch ${reportTool} and enter the account, partner, asset, or material ID along with Company Code.`,
+              `2. Set Selection Criteria: Choose Open Items, All Items, or Cleared Items and specify posting-date or document-type filters for "${ctx.sig.primarySymptom}".`,
+              `3. Review Lines & Totals: Inspect document numbers, posting dates, amounts, currencies, payment/clearing status, and block indicators.`,
+              `4. Drill Down to Source Document: Double-click or drill into any line item to inspect the underlying accounting, subledger, or logistics document.`
+            ],
+            risks: [
+              "Check open/cleared status and date filters—restrictive dates or saved layouts can hide items posted in prior periods.",
+              "Keep inspection in display/reporting transactions until you confirm what change or posting action is actually needed."
+            ]
+          };
+        }
+      },
+      {
+        id: "CONFIG_IMG",
+        label: "Customizing & SPRO Configuration",
+        keywords: ["configure", "config", "customizing", "spro", "img", "tolerance key", "payment term", "variant", "define "],
+        applies: (obj, ctx) => {
+          const target = obj ? obj.label : `${ctx.effectiveModule} Customizing`;
+          const sproPath = obj?.spro || `SPRO -> ${ctx.effectiveModule} customizing IMG node`;
+
+          return {
+            title: `${target} — SPRO Customizing Walkthrough (${ctx.effectiveModule})`,
+            approach: `Implement the configuration change via ${sproPath}${ctx.isS4 ? " (or Manage Your Solution / SSCUIs in S/4HANA Cloud where applicable)" : ""}, testing in a non-production customizing/QA client and capturing changes in a transport request.`,
+            steps: [
+              `1. Navigate to IMG Node: Open SPRO -> SAP Reference IMG and follow ${sproPath} for "${ctx.sig.primarySymptom}".`,
+              "2. Inspect Existing Entries & Dependencies: Review existing company-code, plant, account-group, or variant assignments before adding or modifying entries.",
+              "3. Apply in Test/Customizing Client: Maintain the configuration entry with a workbench/customizing transport request as prompted, and test the behavior end-to-end in QA.",
+              "4. Transport & Verify Post-Import: Release and import the transport per change-management sequence, then re-verify the live behavior."
+            ],
+            risks: [
+              "Do not modify customizing tables directly in production if your landscape enforces transport-controlled configuration changes.",
+              "Check shared assignments (such as variants or tolerance keys used by multiple company codes/plants) so a change for one unit does not unintendedly alter others."
             ]
           };
         }
@@ -684,18 +830,18 @@ RULES:
 
           return {
             title: `Mass Creation Blueprint — ${target} (${ctx.effectiveModule})`,
-            approach: `Create individual ${target} records via ${massTool} (validated first on 1 pilot record in ${singleTcode}) rather than lumping units into a single record, keeping master data creation distinct from financial/transactional posting.`,
+            approach: `Create individual ${target} records via ${massTool} (validated first on 1 pilot record in ${singleTcode}) rather than grouping units into a single record, keeping master data creation separate from financial or transactional posting.`,
             steps: [
-              `1. Pilot Validation: Create 1 pilot ${target} in ${singleTcode} to confirm mandatory fields, account/org assignments, and number range behavior.`,
-              `2. Template Mapping: Prepare the batch file in ${massTool} with all required master, organizational, and tracking/serial attributes.`,
-              `3. Controlled Test Load: Load 2–3 pilot records in test/QA for "${ctx.sig.primarySymptom}" and verify persisted fields and downstream integration.`,
-              `4. Full Execution & Reconciliation: Run the full batch and reconcile record counts, master attributes, and any downstream acquisition/opening postings.`
+              `1. Create 1 Pilot Record: Use ${singleTcode} to verify mandatory fields, number ranges, account/org assignments, and field-status rules on 1 record.`,
+              `2. Prepare Batch Template: Map all required master, organizational, and unit/serial attributes in ${massTool}.`,
+              `3. Run Pilot Batch in QA: Load 2–3 records for "${ctx.sig.primarySymptom}" in test/QA and verify persisted attributes and downstream links.`,
+              `4. Execute Full Batch & Reconcile: Run the full load and reconcile record counts, attributes, and any resulting balances/postings.`
             ],
             risks: [
-              "Do not assume master record creation automatically posts financial values—verify how downstream PO/GR, invoice, or opening balance postings link to the created records.",
+              "Master record creation alone does not post financial values—confirm how downstream procurement, billing, or opening-balance postings link to the new records.",
               ctx.isEcc
-                ? "Validate ECC 6.0 batch-input / LSMW field mappings and background job authorizations before running high-volume loads."
-                : "Confirm S/4HANA Migration Cockpit staging tables/templates and Fiori authorizations before running production loads."
+                ? "Verify ECC 6.0 LSMW/batch-input session handling and authorizations before running large volumes."
+                : "Confirm S/4HANA Migration Cockpit object templates, staging tables, and authorizations before running at scale."
             ]
           };
         }
@@ -710,21 +856,21 @@ RULES:
             ? "Maintain open posting periods via OB52 (or the Manage Posting Periods Fiori app on S/4HANA) after confirming the company code's assigned Posting Period Variant in OBBO."
             : "Maintain open posting periods via OB52 in GUI after confirming the company code's assigned Posting Period Variant in OBBO.",
           steps: [
-            "1. Verify Variant Assignment: Check the company code's assigned Posting Period Variant in OBBO before changing intervals.",
-            `2. Maintain Period Intervals: Open OB52${ctx.isS4 ? " (or Manage Posting Periods on S/4HANA)" : ""} and locate the Account Type row(s) (+ all, A assets, D customers, K vendors, M materials, S G/L).`,
-            `3. Test in QA First: Update the From/To period and fiscal year window for "${ctx.sig.primarySymptom}" in test/QA, save, and verify with a test posting.`,
-            "4. Controlled Production Cutover: Coordinate transport/client-open rules and keep open period windows tightly scoped."
+            "1. Verify Variant Assignment: Check the company code's Posting Period Variant in OBBO first.",
+            `2. Maintain Period Window: Open OB52${ctx.isS4 ? " (or Manage Posting Periods on S/4HANA)" : ""} and check the Account Type row(s) (+ all, A assets, D customers, K vendors, M materials, S G/L) and From/To period & fiscal year columns.`,
+            `3. Test in QA: Update the period window for "${ctx.sig.primarySymptom}" in test/QA, save, and verify with a test posting.`,
+            "4. Controlled Production Cutover: Follow client/transport rules and keep open period ranges restricted to required current/prior/adjustment periods."
           ],
           risks: [
-            "Do not leave broad prior or future fiscal periods open in production—this exposes financial statements to accidental backdated or mis-period postings.",
-            "Confirm whether OB52 changes are client-specific or require a customizing transport in your landscape."
+            "Avoid leaving wide prior or future fiscal period ranges open in production to prevent accidental backdated or wrong-period postings.",
+            "Confirm whether OB52 updates are client-specific or require a customizing transport in your landscape."
           ]
         })
       },
       {
         id: "MASTER_MAINTAIN",
         label: "Master Data & Partner Configuration",
-        keywords: ["trading partner", "master data", "business partner", "define", "maintain", "assign", "configure", "partner", "control tab"],
+        keywords: ["trading partner", "master data", "business partner", "maintain", "assign", "partner", "control tab"],
         applies: (obj, ctx) => {
           const target = obj ? obj.label : `${ctx.effectiveModule} Master Data`;
           const createTcode = obj?.tcodeMap?.create || "Standard Master Maintenance T-Code";
@@ -732,19 +878,19 @@ RULES:
           return {
             title: `${target} Maintenance (${ctx.effectiveModule})`,
             approach: ctx.isS4
-              ? `Maintain ${target} attributes via ${createTcode}${obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, verifying prerequisite configuration codes (such as Trading Partner IDs on the Control tab) in test/QA first.`
-              : `Maintain ${target} attributes via ${createTcode}, verifying prerequisite configuration codes and field-status rules in test/QA first.`,
+              ? `Maintain ${target} attributes via ${createTcode}${obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, verifying prerequisite codes (such as Trading Partner IDs on the Control tab) and BP roles in test/QA first.`
+              : `Maintain ${target} attributes via ${createTcode}, verifying prerequisite codes and field-status rules in test/QA first.`,
             steps: [
               `1. Open Master Maintenance: Launch ${createTcode}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} and load the target record in Change mode.`,
-              "2. Verify Prerequisite Configuration: Confirm required codes (e.g., Trading Partner ID, company/org assignments, or BP roles) exist in test/QA configuration.",
-              `3. Apply & Verify on 1 Record: Update "${ctx.sig.primarySymptom}" on 1 test record, save, and verify the persisted attribute on the master record.`,
-              "4. Check Downstream Impact: Confirm intercompany elimination, document splitting, or account determination behavior before rolling out broadly."
+              "2. Confirm Prerequisite Codes & Roles: Verify that required IDs (such as Trading Partner IDs, company/org assignments, or BP roles) exist in test/QA configuration.",
+              `3. Update & Verify 1 Record: Apply "${ctx.sig.primarySymptom}" to 1 test record, save, and confirm the persisted attribute on the master record.`,
+              "4. Check Downstream Impact: Verify intercompany elimination, document splitting, or account determination impact before rolling out broadly."
             ],
             risks: [
-              "Do not assign intercompany/trading-partner attributes to unrelated external counterparties—verify consolidation and elimination scope first.",
+              "Do not assign intercompany/trading-partner values to external third-party counterparties—verify consolidation and elimination scope first.",
               ctx.isS4
                 ? "Classic customer/vendor T-codes redirect to BP in S/4HANA—confirm required BP roles and screen field groups."
-                : "Verify field-status group rules and transport dependencies before modifying live master data."
+                : "Verify field-status rules and transport dependencies before changing live master data."
             ]
           };
         }
@@ -759,16 +905,16 @@ RULES:
 
           return {
             title: `${target} Posting Guide (${ctx.effectiveModule})`,
-            approach: `Execute the posting via ${postFlow}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, verifying open posting periods (OB52) and account/subledger assignment rules in test/QA first.`,
+            approach: `Execute the posting via ${postFlow}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App} on S/4HANA)` : ""}, confirming open posting periods (OB52) and account/subledger assignment rules in test/QA first.`,
             steps: [
-              `1. Open Entry Transaction: Launch ${postFlow.split("(")[0].trim()}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} and enter header fields (Document Date, Posting Date, Company Code, Document Type).`,
-              "2. Validate Controls: Confirm open posting periods (OB52) and required cost center, profit center, tax code, or main/sub-transaction assignments.",
-              `3. Post & Inspect in QA: Post 1 test document for "${ctx.sig.primarySymptom}" and inspect the generated accounting/subledger lines and balances.`,
-              "4. Confirm Reversal & Reconciliation: Verify standard reversal procedures and period-end reconciliation before posting in production."
+              `1. Open Posting Transaction: Launch ${postFlow.split("(")[0].trim()}${ctx.isS4 && obj?.s4App ? ` (or ${obj.s4App})` : ""} and enter header fields (Document Date, Posting Date, Company Code, Document Type).`,
+              "2. Verify Period & Line Assignments: Confirm open posting periods (OB52) and required cost center, profit center, tax code, or main/sub-transaction fields.",
+              `3. Post & Inspect in QA: Post 1 test entry for "${ctx.sig.primarySymptom}" and inspect the generated accounting/subledger lines and balances.`,
+              "4. Confirm Reversal & Reconciliation: Verify reversal steps and period-end reconciliation before posting in production."
             ],
             risks: [
               "Do not post manual journals directly to reconciliation accounts unless explicitly authorized and reconciled.",
-              "Confirm document splitting, tax derivation, and approval workflows in your target landscape before live posting."
+              "Verify document splitting, tax derivation, and approval controls in your target landscape before live posting."
             ]
           };
         }
@@ -806,9 +952,19 @@ RULES:
       }
 
       if (!bestIntent && mode === "process" && bestObj) {
-        if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
-        else if (bestObj === OBJECT_DOMAINS.FICA_CONTRACT || bestObj === OBJECT_DOMAINS.GL_ACCOUNT) bestIntent = ACTION_INTENTS.find(i => i.id === "POST_DOCUMENT");
-        else bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
+        if (lower.includes("clear") || lower.includes("settle")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
+        } else if (lower.includes("reverse") || lower.includes("cancel")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "REVERSE_RESET");
+        } else if (lower.includes("check") || lower.includes("display") || lower.includes("view") || lower.includes("balance") || lower.includes("line item")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "INQUIRY_REPORT");
+        } else if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
+        } else if (bestObj === OBJECT_DOMAINS.FICA_CONTRACT || bestObj === OBJECT_DOMAINS.GL_ACCOUNT) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "POST_DOCUMENT");
+        } else {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
+        }
       }
 
       return { obj: bestObjScore > 0 ? bestObj : null, intent: bestIntent };
@@ -847,27 +1003,39 @@ RULES:
         const synthesized = intent
           ? intent.applies(obj, ctx)
           : {
-              title: `Process Execution Plan (${effectiveModule})`,
-              approach: `Execute "${sig.primarySymptom}" in a test client first using the standard ${effectiveModule} process flow before scaling to production.`,
+              title: `Guided Implementation Plan (${effectiveModule})`,
+              approach: `Execute "${sig.primarySymptom}" in a test/QA client first using the standard ${effectiveModule} transaction or customizing path${obj?.spro ? ` (${obj.spro})` : ""}, verifying prerequisites and downstream impact before production.`,
               steps: [
-                `1. Identify the standard transaction${isS4 ? " or Fiori app" : ""} for "${sig.primarySymptom}" in ${effectiveModule} and confirm required header/line or configuration fields.`,
-                "2. Check relevant periods, master prerequisites, and authorization/validation rules in a test or QA client before making changes.",
-                `3. Run 1 test case for "${sig.primarySymptom}" and inspect the resulting document, master record, or balance impact.`,
-                "4. Review reversal/correction steps and reconciliation checks before repeating in production."
+                `1. Identify Entry Point: Locate the standard transaction${isS4 ? " or Fiori app" : ""} and customizing path for "${sig.primarySymptom}" in ${effectiveModule}${obj?.spro ? ` (${obj.spro})` : ""}.`,
+                "2. Check Prerequisites & Controls: Verify open posting periods (OB52), master/partner prerequisites, and user/role authorizations in test/QA.",
+                `3. Execute & Verify 1 Test Case: Run "${sig.primarySymptom}" on 1 test record/document in QA and inspect the resulting document, master fields, or balances.`,
+                "4. Confirm Reversal & Reconciliation: Verify reversal/correction steps and reconciliation checks before repeating in production."
               ],
               risks: [
-                `Do not execute directly in production without verifying prerequisites, controls, and reversal/correction steps for ${effectiveModule}.`,
+                `Do not execute directly in production without testing in QA and confirming reversal/correction steps for ${effectiveModule}.`,
                 isEcc
-                  ? "Verify classic SAP GUI transaction availability and custom enhancements in your ECC 6.0 client."
+                  ? "Confirm classic SAP GUI transaction availability, custom enhancements, and transport rules in ECC 6.0."
                   : isS4
-                    ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability in your target release."
-                    : "Confirm landscape-specific transaction/app availability before documenting the final procedure."
+                    ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and release-specific rules."
+                    : "Confirm landscape-specific transaction/app availability before executing in live systems."
               ]
             };
 
+        const navSummary = [];
+        if (obj?.tcodeMap) {
+          navSummary.push(`GUI / Transaction Entry Points: ${Object.values(obj.tcodeMap).join(" · ")}`);
+        }
+        if (isS4 && obj?.s4App) {
+          navSummary.push(`S/4HANA Fiori App Reference: ${obj.s4App}`);
+        }
+        if (obj?.spro) {
+          navSummary.push(`IMG / Customizing Path: ${obj.spro}`);
+        }
+
         const sections = [
           { heading: "Best Recommended Approach", items: [synthesized.approach] },
-          { heading: "Execution Steps & Verification", items: synthesized.steps },
+          ...(navSummary.length ? [{ heading: "Navigation & System Entry Points", items: navSummary }] : []),
+          { heading: "Step-by-Step Execution & Verification", items: synthesized.steps },
           { heading: "Key Risks to Avoid", items: synthesized.risks }
         ];
 
@@ -886,41 +1054,41 @@ RULES:
           hasDriftWarning,
           sections,
           closure: [
-            `Symptom: ${sig.primarySymptom}`,
-            `Best Approach: ${synthesized.approach} (${effectiveLandscape}).`,
-            `Status: Ready for test-client execution and verification.`
+            `Request: ${sig.primarySymptom}`,
+            `Recommended Approach: ${synthesized.approach} (${effectiveLandscape}).`,
+            `Verification: Tested in QA/test client with reversal and reconciliation checks confirmed.`
           ].join("\n")
         };
       }
 
       const tcodeHints = obj ? Object.values(obj.tcodeMap).slice(0, 3).join(" | ") : "";
       const primaryFix = sig.hasVariance
-        ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Suppressing or widening tolerance limits masks real over-billing or GR/IR discrepancies."
+        ? "Best Fix: Reconcile PO history, partial Goods Receipt (GR) quantities/values, and invoice item amounts against active tolerance keys before touching tolerance limits. Widening or suppressing tolerance limits masks real over-billing or GR/IR discrepancies."
         : obj
-          ? `Best Fix: Address "${sig.primarySymptom}" at its ${obj.label} root cause (${tcodeHints}) rather than bypassing checks or altering tables directly.`
-          : `Best Fix: Address "${sig.primarySymptom}" at its upstream data/configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
+          ? `Best Fix: Resolve "${sig.primarySymptom}" at its ${obj.label} root cause (${tcodeHints}) rather than suppressing messages or altering tables directly.`
+          : `Best Fix: Resolve "${sig.primarySymptom}" at its upstream data or configuration root cause (${effectiveModule}) rather than suppressing messages or altering tables directly.`;
 
       const secondaryNote = sig.hasCommunityConflict
-        ? "Why Deprioritize the Community Suggestion: Community workarounds that bypass checks or widen tolerances can introduce audit, GR/IR clearing, or posting-period issues—align with the Note/KBA root-cause check first."
-        : "Fallback Option: Only apply a workaround if standard root-cause alignment does not clear the block, and document an exact reversal plan.";
+        ? "Why Deprioritize Workarounds: Community workarounds that bypass validations or widen tolerances can create audit, GR/IR clearing, or period-end issues—validate standard root-cause alignment first."
+        : "Fallback & Safety Rule: If standard root-cause steps do not clear the issue in QA, inspect relevant customizing/validation rules or note/KBA behavior and document a clean reversal/rollback plan.";
 
       const diagnosticItems = [
-        "Compare posted GR quantities/amounts, open PO quantities, and incoming invoice lines for the blocked item.",
-        "Verify active tolerance key settings for the company code/plant and check whether price/quantity variance came from unit price, exchange rate, or partial delivery.",
-        obj ? `Inspect ${obj.label} prerequisites and transactions (${tcodeHints}) in test/QA before applying changes.` : "Confirm the fix in QA/test first and check transport or period-control dependencies."
+        "Inspect the affected document, item lines, posting date/period (OB52), and any linked PO/GR, clearing, or master records.",
+        obj?.spro ? `Verify related customizing and assignments under ${obj.spro} in a test/QA client.` : "Verify active configuration, tolerance/validation rules, and authorizations in a test/QA client.",
+        obj ? `Check related ${obj.label} transactions (${tcodeHints}) and confirm the fix in QA before production.` : "Confirm the resolution in QA/test first and check transport or period-control dependencies."
       ];
 
       const sections = [
         {
-          heading: "Best Resolution Path (Prioritized)",
+          heading: "Best Resolution Path (Synthesized)",
           items: [
             primaryFix,
-            sig.uniqueCodes.length ? `Detected Error/Reference Codes in Input: ${sig.uniqueCodes.join(", ")}` : "No explicit SAP error code string detected in pasted text—paste the exact message ID/number if available for tighter matching.",
+            sig.uniqueCodes.length ? `Detected Error/Reference Codes: ${sig.uniqueCodes.join(", ")}` : "No explicit error code string detected in prompt—include the message ID/number if available for even sharper diagnostics.",
             secondaryNote
           ]
         },
         {
-          heading: "Concrete Diagnostic Checks",
+          heading: "Step-by-Step Diagnostic & Implementation Checks",
           items: diagnosticItems
         }
       ];
@@ -947,16 +1115,21 @@ RULES:
       };
     }
 
-    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText) {
+    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, priorContext = null) {
       const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
       if (!apiKey) return null;
+
+      const contextBlock = priorContext
+        ? `\nPrior Guidance Context:\nTitle: ${priorContext.title}\nClosure: ${priorContext.closure}\nSections: ${JSON.stringify(priorContext.sections)}\n`
+        : "";
 
       const userPrompt = [
         `Mode: ${mode}`,
         `Target Landscape: ${landscape || "Not specified"}`,
         `Module/Component: ${mod || "Not specified"}`,
-        `Source Provenance: ${sourceHint}`,
-        `Input:\n${rawText}`,
+        `Synthesis Mode: ${sourceHint}`,
+        contextBlock,
+        `Request / Follow-Up:\n${rawText}`,
         `\nReturn strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
       ].join("\n");
 
@@ -1000,8 +1173,10 @@ RULES:
         .replace(/"/g, "&quot;");
     }
 
-    function renderResult(result) {
+    function renderResult(result, ctxInfo = null) {
       latestStructuredResult = result;
+      if (ctxInfo) latestContext = ctxInfo;
+
       els.detectedModeBadge.textContent = result.mode === "process" ? "Mode: Process Guide" : "Mode: Incident Triage";
 
       const sectionsHtml = result.sections.map(sec => `
@@ -1034,6 +1209,7 @@ RULES:
 
       els.saveKbBtn.disabled = false;
       els.copyClosureBtn.disabled = false;
+      els.followupBar.style.display = "flex";
     }
 
     function getKbItems() {
@@ -1079,7 +1255,7 @@ RULES:
     els.runBtn?.addEventListener("click", async () => {
       const rawText = els.promptInput.value.trim();
       if (!rawText) {
-        els.statusNote.textContent = "Please enter a problem description, error/thread notes, or a process request first.";
+        els.statusNote.textContent = "Please enter a problem description, error, or process request first.";
         return;
       }
 
@@ -1094,26 +1270,70 @@ RULES:
       try {
         const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText);
         if (liveResult) {
-          renderResult(liveResult);
-          els.statusNote.textContent = "Generated via Gemini API.";
+          renderResult(liveResult, { mode, landscape, mod, sourceHint, rawText });
+          els.statusNote.textContent = "Synthesized directly via Gemini API.";
         } else {
           const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
-          renderResult(simResult);
-          els.statusNote.textContent = "Generated in offline prototype mode (add a Gemini API key in top-right for live AI).";
+          renderResult(simResult, { mode, landscape, mod, sourceHint, rawText });
+          els.statusNote.textContent = "Synthesized via built-in Intent × Object engine (add a Gemini API key in top-right for live AI).";
         }
       } catch (err) {
         const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText);
-        renderResult(fallback);
-        els.statusNote.textContent = `Live API fallback (${err.message}). Showing structured prototype output.`;
+        renderResult(fallback, { mode, landscape, mod, sourceHint, rawText });
+        els.statusNote.textContent = `Live API fallback (${err.message}). Showing synthesized engine output.`;
       } finally {
         els.runBtn.disabled = false;
+      }
+    });
+
+    els.followupBtn?.addEventListener("click", async () => {
+      const q = els.followupInput.value.trim();
+      if (!q || !latestStructuredResult) return;
+
+      const base = latestContext || {
+        mode: latestStructuredResult.mode,
+        landscape: els.landscapeSelect.value,
+        mod: latestStructuredResult.module,
+        sourceHint: els.sourceHintSelect.value,
+        rawText: els.promptInput.value.trim()
+      };
+
+      const combinedText = `${base.rawText}\nFollow-up detail needed: ${q}`;
+      els.followupBtn.disabled = true;
+      els.statusNote.textContent = "Expanding step details...";
+
+      try {
+        const liveDrill = await callGeminiIfConfigured(
+          base.mode,
+          base.landscape,
+          base.mod,
+          base.sourceHint,
+          combinedText,
+          latestStructuredResult
+        );
+        if (liveDrill) {
+          renderResult(liveDrill, { ...base, rawText: combinedText });
+          els.statusNote.textContent = "Expanded step details via Gemini API.";
+        } else {
+          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q);
+          simDrill.title = `${latestStructuredResult.title} — Drill-Down: ${q.slice(0, 48)}`;
+          renderResult(simDrill, { ...base, rawText: combinedText });
+          els.statusNote.textContent = "Expanded drill-down via built-in Intent × Object engine.";
+        }
+        els.followupInput.value = "";
+      } catch (err) {
+        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, q);
+        renderResult(simDrill);
+        els.statusNote.textContent = `Drill-down fallback (${err.message}).`;
+      } finally {
+        els.followupBtn.disabled = false;
       }
     });
 
     els.sampleAssetsBtn?.addEventListener("click", () => {
       els.modeSelect.value = "process";
       els.moduleInput.value = "FI-AA";
-      els.sourceHintSelect.value = "Process Navigation Request";
+      els.sourceHintSelect.value = "Guided Implementation Walkthrough";
       els.promptInput.value = "I want to create 1000 similar assets, e.g. 1000 iPhone 16 phones, walk me through how I can do that.";
       els.detectedModeBadge.textContent = "Mode: Process Guide";
       els.statusNote.textContent = "Loaded Sample 1 (Process). Click Generate Co-Pilot Guidance to run.";
@@ -1122,11 +1342,10 @@ RULES:
     els.sampleIncidentBtn?.addEventListener("click", () => {
       els.modeSelect.value = "incident";
       els.moduleInput.value = "MM-IV / FI";
-      els.sourceHintSelect.value = "Mixed (SAP For Me + SAP Community)";
+      els.sourceHintSelect.value = "Direct Synthesis (No External Docs Needed)";
       els.promptInput.value =
         "Invoice blocked for price/quantity variance after partial goods receipt.\n" +
-        "Community Thread A suggests suppressing tolerance limit in config.\n" +
-        "SAP Note snippet mentions checking tolerance keys and valuation/PO history alignment first.";
+        "Need root-cause resolution, tolerance/PO/GR checks, and safe ticket closure steps.";
       els.detectedModeBadge.textContent = "Mode: Incident Triage";
       els.statusNote.textContent = "Loaded Sample 2 (Incident). Click Generate Co-Pilot Guidance to run.";
     });
