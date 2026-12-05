@@ -1113,10 +1113,9 @@ RULES:
     }
 
     function extractErrorSignals(rawText) {
-      const codeMatches = rawText.match(/ [A-Z]{1,4}[-_]?\d{3,5} | DUMP:[A-Z0-9_]+ /g) || [];
+      const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
       const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
-      const lines = rawText.split("
-").map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
       const primarySymptom = lines[0] || "SAP scope reported";
 
       const lower = rawText.toLowerCase();
@@ -1570,18 +1569,16 @@ RULES:
     function sanitizeDynamicSubject(rawText, effectiveModule) {
       const stripped = String(rawText || "")
         .replace(/spro\s*->[\s\S]*$/i, "")
-        .replace(/search\s+img\s+activity\s+for\s+["']?[^"'
-]+["']?/gi, "")
-        .replace(/ (img\s+activity|customizing\s+path|fiori\s+app\s+reference) /gi, "")
+        .replace(/search\s+img\s+activity\s+for\s+["']?[^"'\n]+["']?/gi, "")
+        .replace(/\b(img\s+activity|customizing\s+path|fiori\s+app\s+reference)\b/gi, "")
         .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+(to)?|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
-        .split(/[.!?
-]/)[0]
+        .split(/[.!?\n]/)[0]
         .trim();
 
       if (!stripped || stripped.length > 76) {
         return `${effectiveModule || "SAP"} Process`;
       }
-      return stripped.replace(/ \w/g, ch => ch.toUpperCase());
+      return stripped.replace(/\b\w/g, ch => ch.toUpperCase());
     }
 
     function inferDynamicTopic(rawText, effectiveModule) {
@@ -1590,7 +1587,7 @@ RULES:
         .trim();
 
       const shortTopic = cleaned.length > 0 && cleaned.length <= 64 ? cleaned : `${effectiveModule} Subject`;
-      return shortTopic.replace(/ \w/g, ch => ch.toUpperCase());
+      return shortTopic.replace(/\b\w/g, ch => ch.toUpperCase());
     }
 
     function buildDynamicObject(topicLabel, effectiveModule, intentId, isS4) {
@@ -1697,17 +1694,17 @@ RULES:
       const combined = `${ctx.effectiveModule || ""} ${ctx.rawText || ""}`;
       const lower = combined.toLowerCase();
 
-      const isDisable = / (deactivate|deactive|disable|turn\s+off|suppress|bypass|suspend|freeze|close|block) /.test(lower);
-      const isEnable = / (activate|enable|re-?enable|restore|reopen|unblock|resume) /.test(lower);
+      const isDisable = /\b(deactivate|deactive|disable|turn\s+off|suppress|bypass|suspend|freeze|close|block)\b/.test(lower);
+      const isEnable = /\b(activate|enable|re-?enable|restore|reopen|unblock|resume)\b/.test(lower);
       const stateVerb = isDisable && !isEnable
         ? "Deactivate / Disable"
         : isEnable && !isDisable
           ? "Activate / Re-Enable"
           : "Configure & Adjust";
 
-      const isCommitmentOrBudget = / (commitment|commitments|update\s+profile|budget|derivation|fm\s+area|funds\s+management|fi-?fm|psm-?fm) /.test(lower);
-      const isWorkflowOrApproval = / (workflow|approval|release\s+strategy|event\s+linkage|swetypv) /.test(lower);
-      const isPeriodOrLock = / (posting\s+period|period\s+variant|ob52|obbo|number\s+range|lock|freeze) /.test(lower);
+      const isCommitmentOrBudget = /\b(commitment|commitments|update\s+profile|budget|derivation|fm\s+area|funds\s+management|fi-?fm|psm-?fm)\b/.test(lower);
+      const isWorkflowOrApproval = /\b(workflow|approval|release\s+strategy|event\s+linkage|swetypv)\b/.test(lower);
+      const isPeriodOrLock = /\b(posting\s+period|period\s+variant|ob52|obbo|number\s+range|lock|freeze)\b/.test(lower);
 
       const controlFamily = isCommitmentOrBudget
         ? {
@@ -1741,7 +1738,7 @@ RULES:
                 restoreRule: "revert temporary migration/test settings to standard go-live configuration"
               };
 
-      const isMigrationOrCutover = / (migration|opening\s+balance|opening\s+balances|cutover|cut-?over|go-?live|batch|load) /.test(lower);
+      const isMigrationOrCutover = /\b(migration|opening\s+balance|opening\s+balances|cutover|cut-?over|go-?live|batch|load)\b/.test(lower);
 
       return {
         stateVerb,
@@ -1786,8 +1783,8 @@ RULES:
     function buildPreMigrationWalkthrough(ctx) {
       const mod = ctx.effectiveModule || "SAP";
       const subject = sanitizeDynamicSubject(ctx.rawText, mod);
-      const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${mod} ${ctx.rawText}`);
-      const isFica = / (FI-CA|FICA) /i.test(`${mod} ${ctx.rawText}`);
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
 
       const sproPath = isFm
         ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
@@ -1834,8 +1831,7 @@ RULES:
           `Key Risk: ${dynProc.risks[0]}`,
           `Rollback / Re-Enable: ${dynProc.rollback}`,
           "Gate Status: Gates 1–5 defined with QA pilot, control re-enablement, and reconciliation exit checks."
-        ].join("
-")
+        ].join("\n")
       };
     }
 
@@ -1892,8 +1888,7 @@ RULES:
           "Key Risk: Number-range collision or un-frozen cross-system interfaces corrupting restored ECC 6.0 state.",
           "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, lock interfaces/IDocs during cutover, verify FBN1/SNRO number ranges & OB52 periods, and reconcile subledger-to-GL balances.",
           "Gate Status: Gates 1–4 defined for PM cutover / contingency review."
-        ].join("
-")
+        ].join("\n")
       };
     }
 
@@ -1903,8 +1898,8 @@ RULES:
       applies: (obj, ctx) => {
         const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
         const mod = ctx.effectiveModule || "SAP";
-        const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${mod} ${ctx.rawText}`);
-        const isWorkflow = / (workflow|approval) /i.test(ctx.lower);
+        const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+        const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
 
         const scopeDetail = isFm
           ? "Funds Management (FI-FM) commitment update / migration window controls"
@@ -1931,8 +1926,8 @@ RULES:
     };
 
     function resolveAdditiveOverride(ctx) {
-      const hasToggleVerb = / (deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable) /i.test(ctx.lower);
-      const hasControlOrMigration = / (workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data) /i.test(ctx.lower);
+      const hasToggleVerb = /\b(deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable)\b/i.test(ctx.lower);
+      const hasControlOrMigration = /\b(workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data)\b/i.test(ctx.lower);
 
       if (!hasToggleVerb || !hasControlOrMigration) {
         return null;
@@ -1940,7 +1935,7 @@ RULES:
 
       const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
       const modUpper = (ctx.effectiveModule || "SAP").toUpperCase();
-      const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${modUpper} ${ctx.rawText}`);
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${modUpper} ${ctx.rawText}`);
 
       const sproPath = isFm
         ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
@@ -1996,7 +1991,7 @@ RULES:
       }
 
       if (!bestIntent && mode === "process") {
-        if (/ transfer /.test(lower) && / (fi|gl|general ledger) /.test(lower)) {
+        if (/\btransfer\b/.test(lower) && /\b(fi|gl|general ledger)\b/.test(lower)) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "TRANSFER_SUBLEDGER_TO_GL");
         } else if (lower.includes("clear") || lower.includes("settle")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
@@ -2153,8 +2148,7 @@ RULES:
           track === "brownfield"
             ? "Gate Status: Gates 1–5 (Readiness/Backup -> SUM Conversion -> FINS_MIG_STATUS/Data -> Subledger/GL & Rollback Check -> PM Sign-Off) defined."
             : "Gate Status: Gates 1–5 (Scope/Cut-Off -> Cleansing/Pilot -> Cutover Load -> TB/Subledger Tie-Out -> Rollback/PM Sign-Off) defined."
-        ].join("
-")
+        ].join("\n")
       };
     }
 
@@ -2309,8 +2303,7 @@ RULES:
             `Key Risk: ${synthesized.risks[0]}`,
             `Rollback / Revert Path: ${synthesized.rollback || "Verify standard reversal/transport revert in QA."}`,
             "Gate Status: Gates 1–4 defined with QA pilot, reversal, and reconciliation checks."
-          ].join("
-")
+          ].join("\n")
         };
       }
 
@@ -2355,8 +2348,7 @@ RULES:
             `Key Risk: ${convRes.risks[0]}`,
             `Rollback / Recovery Path: ${convRes.rollback}`,
             "Gate Status: Gates 1–4 defined for conversion triage and verification."
-          ].join("
-")
+          ].join("\n")
         };
       }
 
@@ -2400,8 +2392,7 @@ RULES:
           "Key Risk: Bypassing validations or widening tolerances without reconciling source records masks underlying discrepancies.",
           "Rollback / Reversal Path: Reverse test/live postings via FB08 / FBRA / MR8M or revert customizing transport in QA/PRD.",
           "Gate Status: Gates 1–4 (Triage -> Root-Cause Fix -> QA & Rollback Check -> Verification & Closure) defined."
-        ].join("
-")
+        ].join("\n")
       };
     }
 
@@ -2429,8 +2420,7 @@ Sections: ${JSON.stringify(priorContext.sections)}
 ${rawText}`,
         `
 Return strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
-      ].filter(Boolean).join("
-");
+      ].filter(Boolean).join("\n");
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -2707,8 +2697,7 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
 
       lines.push(`## Closure & Handoff Summary`);
       lines.push(latestStructuredResult.closure || "");
-      return lines.join("
-");
+      return lines.join("\n");
     }
 
     function getKbItems() {
@@ -2903,8 +2892,7 @@ Follow-up detail needed: ${q}`;
       els.moduleInput.value = "MM-IV / FI";
       els.sourceHintSelect.value = "Direct Synthesis (No External Docs Needed)";
       els.promptInput.value =
-        "Invoice blocked for price/quantity variance after partial goods receipt.
-" +
+        "Invoice blocked for price/quantity variance after partial goods receipt.\n" +
         "Need root-cause resolution, tolerance/PO/GR checks, and safe ticket closure steps.";
       els.detectedModeBadge.textContent = "Mode: Incident Triage";
       if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
