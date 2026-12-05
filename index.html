@@ -438,6 +438,162 @@
       white-space: pre-wrap;
       overflow-x: auto;
     }
+
+    button.guide-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: 1px solid #fbbf24;
+      color: #090d1a;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25), 0 4px 12px rgba(234, 88, 12, 0.28);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.guide-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      border-color: #fde68a;
+      color: #090d1a;
+      transform: translateY(-1px);
+    }
+
+    .guide-btn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #090d1a;
+      flex-shrink: 0;
+    }
+
+    .guide-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .guide-lens-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guide-lens-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      margin-right: 2px;
+    }
+
+    .guide-lens-btn {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .guide-lens-btn.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent-2);
+      color: #6ee7b7;
+    }
+
+    .guide-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .guide-tab {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .guide-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .guide-section {
+      display: none;
+    }
+
+    .guide-section.active {
+      display: block;
+    }
+
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 12.5px;
+    }
+
+    .guide-table th, .guide-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .guide-table th {
+      background: var(--panel-2);
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .guide-callout {
+      background: rgba(59, 130, 246, 0.1);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+
+    .guide-pm-box {
+      background: rgba(16, 185, 129, 0.08);
+      border-left: 3px solid var(--accent-2);
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+
+    .guide-try-btn {
+      padding: 4px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      white-space: nowrap;
+    }
+
+    .guide-try-btn:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
   </style>
 </head>
 <body>
@@ -451,6 +607,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="guide-btn" id="openGuideBtn" title="Open the embedded SAP Consultant & Project Manager User Guide"><span class="guide-btn-dot"></span><span>User Guide</span></button>
         <button type="button" id="resetSessionBtn" title="Clear active session inputs, output & drill-downs">New Session</button>
         <button type="button" id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
         <button type="button" id="openPromptBtn">System Prompt</button>
@@ -557,7 +714,7 @@
       <div id="outputContainer">
         <div class="section-box">
           <h3>Gate-Driven Execution &amp; Cutover Synthesis</h3>
-          <p>Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left. Every output enforces explicit execution gates with Done/Blocked criteria and paste-ready handoff summaries.</p>
+          <p>Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left—or click <strong>User Guide</strong> in the top bar for a complete walkthrough of Workflow Modes, Cutover Tracks, Target Landscapes, Modules, Synthesis Modes, Sample Scenarios, Gate Tracking, Drill-Downs, and Handoff Exports.</p>
         </div>
       </div>
 
@@ -606,6 +763,235 @@
       <div style="display:flex; gap:8px; justify-content:flex-end;">
         <button type="button" id="clearKeyBtn">Clear Key</button>
         <button type="button" class="primary" id="saveKeyBtn">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- USER GUIDE MODAL -->
+  <div class="drawer-backdrop" id="guideModal">
+    <div class="modal" style="max-width: 900px;">
+      <div class="card-title">
+        <span>SAP Consultant Co-Pilot — User Guide (Consultants &amp; Project Managers)</span>
+        <button type="button" id="closeGuideBtn">Close</button>
+      </div>
+
+      <div class="guide-toolbar">
+        <div class="guide-lens-group" id="guideLensGroup">
+          <span class="guide-lens-label">View For:</span>
+          <button type="button" class="guide-lens-btn active" data-guide-lens="all">Both (Consultant + PM)</button>
+          <button type="button" class="guide-lens-btn" data-guide-lens="consultant">SAP Consultant</button>
+          <button type="button" class="guide-lens-btn" data-guide-lens="pm">Project Manager</button>
+        </div>
+        <span style="font-size:12px; color:var(--muted);">Tip: Use <strong>Load Into App</strong> on any sample to test it right away.</span>
+      </div>
+
+      <div class="guide-tabs" id="guideTabs">
+        <button type="button" class="guide-tab active" data-guide-tab="overview">1. Overview &amp; Samples</button>
+        <button type="button" class="guide-tab" data-guide-tab="modes">2. Workflow Mode &amp; Cutover Track</button>
+        <button type="button" class="guide-tab" data-guide-tab="scope">3. Landscape &amp; Module</button>
+        <button type="button" class="guide-tab" data-guide-tab="synthesis">4. Synthesis Mode &amp; Drill-Down</button>
+      </div>
+
+      <!-- TAB 1: OVERVIEW & SAMPLES -->
+      <div class="guide-section active" id="guide-tab-overview">
+        <div class="guide-callout" data-role-show="all consultant">
+          <strong>For SAP Consultants:</strong> Turns incidents, guided processes, pre-migration toggles, rollbacks, and cutovers into structured execution gates with clear <em>Done when</em> / <em>Blocked if</em> conditions, risk/rollback guardrails, and QA-first discipline.
+        </div>
+        <div class="guide-pm-box" data-role-show="all pm">
+          <strong>For Project Managers:</strong> Gives a clear view of cutover readiness, gate pass/block progress, stop-ship blockers, contingency/rollback paths, and paste-ready handoff summaries for cutover meetings, RAID logs, and go-live sign-off.
+        </div>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">How to Navigate the App Smoothly</h3>
+        <ol style="font-size:13px; padding-left:20px; margin:0 0 12px;">
+          <li><strong>Start With a Sample or Your Own Scope:</strong> Click one of the four sample pills above the form (or <strong>Load Into App</strong> below) to see how inputs shape the output, or enter your own scenario in the text box.</li>
+          <li><strong>Set Workflow Mode &amp; Cutover Track:</strong> Use <code>Auto-Detect</code> for quick work or pick <code>Incident Triage</code>, <code>Guided Process</code>, or <code>Cutover Plan</code>—and select <code>Greenfield</code> or <code>Brownfield</code> when cutover applies.</li>
+          <li><strong>Set Target SAP Landscape &amp; Module / Component:</strong> Pick the target landscape so release-specific guidance is clear, and enter the module/component (e.g., <code>FI-AA</code>, <code>MM-IV / FI</code>, <code>FI-GL / FI-AP / FI-AR</code>).</li>
+          <li><strong>Choose Synthesis Mode &amp; Generate:</strong> Pick how you want the response framed, click <strong>Generate Co-Pilot Guidance</strong>, and update gate statuses (<strong>Pass / Block / Reset</strong>) as work progresses.</li>
+          <li><strong>Drill Down &amp; Share Handoffs:</strong> Ask targeted follow-ups in the bottom <strong>Drill Down</strong> bar (collected on the left), then copy <strong>Copy Closure</strong> for quick updates or <strong>Copy Full Handoff</strong> for PM/CAB packets.</li>
+        </ol>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">The 4 Built-In Samples</h3>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Sample</th>
+              <th>What It Focuses On</th>
+              <th>Consultant vs. PM Value</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sample 1: 1,000 Similar Assets (Process)</strong></td>
+              <td>Bulk creation of similar fixed assets in <code>FI-AA</code> using a guided process walkthrough.</td>
+              <td><strong>Consultant:</strong> Pilot-first approach, separating master creation from financial posting, and gates.<br/><strong>PM:</strong> Confirms structured batch execution before large-volume rollout.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleAssetsBtn">Load Into App</button></td>
+            </tr>
+            <tr>
+              <td><strong>Sample 2: MM/FI Invoice Block (Incident)</strong></td>
+              <td>Invoice variance/tolerance block after partial receipt across <code>MM-IV / FI</code>.</td>
+              <td><strong>Consultant:</strong> Root-cause reconciliation before touching tolerances, plus reversal/rollback safety.<br/><strong>PM:</strong> Tracks blocker resolution without masking financial discrepancies.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleIncidentBtn">Load Into App</button></td>
+            </tr>
+            <tr>
+              <td><strong>Sample 3a: Greenfield Cutover (TB &amp; Open Items)</strong></td>
+              <td>New-implementation cutover for Trial Balance (TB), open items, and migration loads.</td>
+              <td><strong>Consultant:</strong> Cut-off freeze, cleansing/pilot, sequenced loads, TB/open-item tie-out, and re-enabling bypasses.<br/><strong>PM:</strong> Clear go-live gates, balance reconciliation proof, and sign-off readiness.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleGreenfieldBtn">Load Into App</button></td>
+            </tr>
+            <tr>
+              <td><strong>Sample 3b: Brownfield Conversion (ECC to S/4HANA)</strong></td>
+              <td>System conversion cutover from SAP ECC 6.0 to S/4HANA with readiness, migration monitor, and conversion steps.</td>
+              <td><strong>Consultant:</strong> Readiness/simplification checks, conversion execution, migration monitor triage, and rollback/number-range safety.<br/><strong>PM:</strong> Visibility into conversion blockers, cutover contingency, and go-live sign-off.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleBrownfieldBtn">Load Into App</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TAB 2: WORKFLOW MODE & CUTOVER TRACK -->
+      <div class="guide-section" id="guide-tab-modes">
+        <h3 style="font-size:14px; color:#93c5fd; margin:4px 0 6px;">Workflow Mode Dropdown</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Sets the overall plan shape and gate structure. The badge at the top-right of the left card shows the active workflow mode.</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Workflow Mode</th>
+              <th>When to Select It</th>
+              <th>How Consultants &amp; PMs Use It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Auto-Detect</strong></td>
+              <td>When you want the app to classify your prompt automatically as an incident, process, or cutover.</td>
+              <td>Fastest starting point; switch to an explicit mode if your phrasing blends multiple topics.</td>
+            </tr>
+            <tr>
+              <td><strong>Incident Triage &amp; Root Cause</strong></td>
+              <td>When something is blocked, failing, out of balance, or throwing an error/dump.</td>
+              <td><strong>Consultants</strong> get root-cause focus, QA validation, and reversal checks; <strong>PMs</strong> see clear blocker and resolution gates.</td>
+            </tr>
+            <tr>
+              <td><strong>Guided Process / Config Walkthrough</strong></td>
+              <td>When executing a configuration change, repeatable process, pre-migration control toggle, or rollback.</td>
+              <td><strong>Consultants</strong> get step-by-step gates and revert/re-enablement rules; <strong>PMs</strong> see controlled change progression.</td>
+            </tr>
+            <tr>
+              <td><strong>Cutover Plan &amp; PM Handoff</strong></td>
+              <td>When building a cutover schedule, migration window plan, or sign-off summary.</td>
+              <td>Pairs directly with <strong>Cutover Track</strong> and produces a phased cutover plan with explicit exit criteria for PM handoff.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Cutover Track Dropdown (When Cutover Applies)</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Applies when working on cutover plans so Greenfield and Brownfield paths stay clearly separated.</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Cutover Track</th>
+              <th>When It Applies</th>
+              <th>What It Emphasizes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Auto-Detect</strong></td>
+              <td>When you want the app to infer Greenfield vs. Brownfield from your description and selected landscape.</td>
+              <td>Helpful for mixed cutover notes; set explicitly when you want to force one track.</td>
+            </tr>
+            <tr>
+              <td><strong>Greenfield</strong></td>
+              <td>New implementation cutover involving legacy cut-off, data cleansing/mapping, pilot and sequenced loads, and TB / open-item reconciliation.</td>
+              <td>Focuses on cut-off integrity, pilot validation, dependency-ordered loading, TB/open-item tie-out, and restoring temporary migration bypasses.</td>
+            </tr>
+            <tr>
+              <td><strong>Brownfield</strong></td>
+              <td>System conversion (such as moving from SAP ECC 6.0 to S/4HANA) involving readiness/simplification checks, conversion execution, migration monitor checks, and rollback/number-range governance.</td>
+              <td>Focuses on pre-conversion readiness/backups, conversion sequence, migration error handling, balance/number-range safety, and rollback readiness.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TAB 3: TARGET SAP LANDSCAPE & MODULE / COMPONENT -->
+      <div class="guide-section" id="guide-tab-scope">
+        <h3 style="font-size:14px; color:#93c5fd; margin:4px 0 6px;">Target SAP Landscape Dropdown</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Anchors the guidance to your target environment and flags when the landscape has not yet been confirmed.</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Selection</th>
+              <th>How It Shapes the Output</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Not specified (Flag if missing)</strong></td>
+              <td>Displays a <code>Landscape Unverified</code> warning badge so consultants and PMs know release assumptions (ECC 6.0 vs. S/4HANA) still need confirmation.</td>
+            </tr>
+            <tr>
+              <td><strong>SAP S/4HANA On-Premise / Private Cloud</strong></td>
+              <td>Frames guidance around S/4HANA GUI/Fiori capabilities, migration/reconciliation expectations, and release-specific checks.</td>
+            </tr>
+            <tr>
+              <td><strong>SAP S/4HANA Cloud Public Edition</strong></td>
+              <td>Frames guidance around public-cloud configuration, Fiori/guided migration rules, and cloud operational boundaries.</td>
+            </tr>
+            <tr>
+              <td><strong>SAP ECC 6.0</strong></td>
+              <td>Frames guidance around classic ERP behavior, conversion readiness/rollback context, and ECC-specific constraints.</td>
+            </tr>
+            <tr>
+              <td><strong>SAP BTP / Integration</strong></td>
+              <td>Highlights interface, queue/message, and cross-system freeze/recovery considerations.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Module / Component Field</h3>
+        <p style="font-size:13px; margin:0;">Enter one or more modules or components (for example, <code>FI-AA</code>, <code>FI-GL</code>, <code>FI-AP</code>, <code>FI-AR</code>, <code>FI-CA</code>, <code>FI-FM</code>, <code>MM-IV</code>, or <code>CO</code>). This narrows the domain context, tailors examples and guardrails to the right functional area, and surfaces matching entries saved in your <strong>Verified KB</strong>.</p>
+      </div>
+
+      <!-- TAB 4: SYNTHESIS MODE & DRILL-DOWN -->
+      <div class="guide-section" id="guide-tab-synthesis">
+        <h3 style="font-size:14px; color:#93c5fd; margin:4px 0 6px;">Synthesis Mode Dropdown</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Controls how the co-pilot frames its answer from your prompt—no external SAP Notes or pasted threads required.</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Synthesis Mode</th>
+              <th>Best Fit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Direct Synthesis (No External Docs Needed)</strong></td>
+              <td>Fast, self-contained answers directly from your problem or scope statement.</td>
+            </tr>
+            <tr>
+              <td><strong>Guided Implementation Walkthrough</strong></td>
+              <td>Step-by-step execution, configuration, pre-migration toggles, or pilot-to-production sequences.</td>
+            </tr>
+            <tr>
+              <td><strong>Cutover &amp; PM Handoff Scope</strong></td>
+              <td>Phased cutover execution, reconciliation gates, risk/rollback framing, and PM sign-off packets.</td>
+            </tr>
+            <tr>
+              <td><strong>Error Code / Dump Triage</strong></td>
+              <td>Focused root-cause triage when working with specific error messages, conversion monitor issues, or dumps.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Using Drill-Down &amp; Handoffs Together</h3>
+        <ul style="font-size:13px; padding-left:20px; margin:0;">
+          <li><strong>Ask Targeted Follow-Ups:</strong> After generating a plan, use the <strong>Drill Down</strong> input at the bottom of the right panel to zoom into a specific gate, rollback contingency, reconciliation check, or PM sign-off question.</li>
+          <li><strong>Keep the Main Plan Clean:</strong> Drill-down responses collect in <strong>Drill-Down &amp; Deep-Dive Notes</strong> on the left so your primary gate checklist on the right stays easy to scan (and you can click <strong>Clear</strong> on that panel anytime).</li>
+          <li><strong>Update Gates &amp; Export:</strong> Mark gates <strong>Pass</strong>, <strong>Block</strong>, or <strong>Reset</strong> as you go, then use <strong>Copy Closure</strong> for quick ticket/status updates or <strong>Copy Full Handoff</strong> to share gates, statuses, drill-down notes, and closure details with your team or PM.</li>
+        </ul>
       </div>
     </div>
   </div>
@@ -2622,6 +3008,58 @@ Follow-up detail needed: ${q}`;
       els.apiKeyInput.value = "";
       els.settingsModal.classList.remove("open");
       els.statusNote.textContent = "Cleared Gemini API key from local browser storage.";
+    });
+
+
+    const guideModal = document.getElementById("guideModal");
+    let activeGuideLens = "all";
+
+    function applyGuideLens(lens) {
+      activeGuideLens = lens || "all";
+      document.querySelectorAll("#guideLensGroup .guide-lens-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-guide-lens") === activeGuideLens);
+      });
+      document.querySelectorAll("#guideModal [data-role-show]").forEach(el => {
+        const roles = (el.getAttribute("data-role-show") || "").split(/\s+/);
+        if (activeGuideLens === "all") {
+          el.style.display = roles.includes("all") ? "" : "none";
+        } else {
+          el.style.display = roles.includes(activeGuideLens) ? "" : "none";
+        }
+      });
+    }
+
+    document.getElementById("openGuideBtn")?.addEventListener("click", () => {
+      applyGuideLens(activeGuideLens);
+      guideModal?.classList.add("open");
+    });
+    document.getElementById("closeGuideBtn")?.addEventListener("click", () => guideModal?.classList.remove("open"));
+    guideModal?.addEventListener("click", (e) => {
+      if (e.target === guideModal) guideModal.classList.remove("open");
+    });
+
+    document.getElementById("guideLensGroup")?.addEventListener("click", (e) => {
+      const lensBtn = e.target.closest("[data-guide-lens]");
+      if (!lensBtn) return;
+      applyGuideLens(lensBtn.getAttribute("data-guide-lens"));
+    });
+
+    document.getElementById("guideTabs")?.addEventListener("click", (e) => {
+      const tabBtn = e.target.closest("[data-guide-tab]");
+      if (!tabBtn) return;
+      const targetKey = tabBtn.getAttribute("data-guide-tab");
+      document.querySelectorAll("#guideTabs .guide-tab").forEach(b => b.classList.remove("active"));
+      tabBtn.classList.add("active");
+      document.querySelectorAll("#guideModal .guide-section").forEach(sec => sec.classList.remove("active"));
+      document.getElementById(`guide-tab-${targetKey}`)?.classList.add("active");
+    });
+
+    guideModal?.addEventListener("click", (e) => {
+      const loadBtn = e.target.closest("[data-guide-load]");
+      if (!loadBtn) return;
+      const sampleBtnId = loadBtn.getAttribute("data-guide-load");
+      document.getElementById(sampleBtnId)?.click();
+      guideModal.classList.remove("open");
     });
 
     saveKbItems(getKbItems());
