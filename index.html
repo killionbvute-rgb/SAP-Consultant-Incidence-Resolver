@@ -1246,6 +1246,28 @@ RULES:
           `Verification: QA pilot migration run, control behavior, and re-enable/reconciliation steps verified.`
         ].join("\n")
       };
+     function attachExecutionGates(steps, gateType) {
+      const gateLabels = gateType === "rollback"
+        ? [
+            "Gate 1 [Restore & Freeze]",
+            "Gate 2 [Number Ranges & Periods]",
+            "Gate 3 [System & Balance Check]",
+            "Gate 4 [PM & Re-Entry Sign-Off]"
+          ]
+        : [
+            "Gate 1 [Scope & Freeze]",
+            "Gate 2 [Prerequisites & Baseline]",
+            "Gate 3 [QA Change & Transport]",
+            "Gate 4 [Pilot & Re-Enable Check]",
+            "Gate 5 [Reconciliation & Sign-Off]"
+          ];
+
+      return (steps || []).map((step, idx) => {
+        const cleanedStep = String(step).replace(/^\d+\.\s*/, "");
+        const prefix = gateLabels[idx] || `Gate ${idx + 1}`;
+        return `${prefix} — ${cleanedStep}`;
+      });
+    }
     }
       
       return {
