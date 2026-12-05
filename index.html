@@ -2197,8 +2197,7 @@ RULES:
         if (kbMatches.length) {
           rb.sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
           });
         }
         return rb;
@@ -2209,8 +2208,7 @@ RULES:
         if (kbMatches.length) {
           preMig.sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
           });
         }
         return preMig;
@@ -2284,8 +2282,7 @@ RULES:
         if (kbMatches.length) {
           sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
           });
         }
 
@@ -2329,8 +2326,7 @@ RULES:
         if (kbMatches.length) {
           sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
           });
         }
 
@@ -2373,8 +2369,7 @@ RULES:
       if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
         });
       }
 
