@@ -1128,7 +1128,7 @@ RULES:
     function extractScopeModules(rawText, effectiveModule) {
       const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "FI-FM", "MM-IV", "MM", "SD", "CO", "FI"];
       const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
-      const found = knownMods.filter(m => new RegExp(`\b${m.replace("-", "\-")}\b`).test(upper));
+      const found = knownMods.filter(m => new RegExp(`\\b${m.replace("-", "\\-")}\\b`).test(upper));
       return found.length ? [...new Set(found)] : [effectiveModule || "SAP"];
     }
 
