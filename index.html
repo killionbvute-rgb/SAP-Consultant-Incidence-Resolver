@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP Consultant Co-Pilot — Triage, Process & Cutover Guide</title>
+  <title>SAP Consultant Co-Pilot — Gate-Driven Triage, Process & Cutover Guide</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -41,7 +41,7 @@
     }
 
     .header-inner {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 14px 20px;
       display: flex;
@@ -128,8 +128,14 @@
       color: #6ee7b7;
     }
 
+    button.danger-ghost {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
     .container {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 20px auto;
       padding: 0 20px 40px;
       display: grid;
@@ -253,12 +259,74 @@
     .section-box p, .section-box li {
       font-size: 13.5px;
       color: var(--text);
-      margin: 4px 0;
+      margin: 5px 0;
     }
 
     .section-box ul {
       margin: 6px 0 0;
       padding-left: 18px;
+    }
+
+    .gate-item {
+      list-style: none;
+      margin-left: -18px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(24, 34, 61, 0.45);
+      margin-bottom: 8px;
+    }
+
+    .gate-item.gate-passed {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .gate-item.gate-blocked {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .gate-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+
+    .gate-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .gate-passed .gate-status-pill {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .gate-blocked .gate-status-pill {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .gate-btn-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .gate-mini-btn {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 5px;
     }
 
     .mode-badge {
@@ -354,6 +422,7 @@
     .kb-item-head {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
       font-weight: 700;
       font-size: 13px;
@@ -378,10 +447,11 @@
         <div class="brand-badge">SAP</div>
         <div>
           <h1>SAP Consultant Co-Pilot</h1>
-          <p>Direct Synthesis Triage, Guided Walkthroughs &amp; Greenfield / Brownfield Cutover</p>
+          <p>Gate-Driven Triage, Guided Walkthroughs &amp; Greenfield / Brownfield Cutover</p>
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" id="resetSessionBtn" title="Clear active session inputs, output & drill-downs">New Session</button>
         <button type="button" id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
         <button type="button" id="openPromptBtn">System Prompt</button>
         <button type="button" id="openSettingsBtn">API Key</button>
@@ -460,7 +530,7 @@
       </div>
 
       <div class="submit-bar">
-        <span class="status-note" id="statusNote">Ready — synthesizes walkthroughs, pre-migration steps, rollbacks &amp; cutover plans.</span>
+        <span class="status-note" id="statusNote">Ready — synthesizes gate-driven walkthroughs, pre-migration steps, rollbacks &amp; cutover plans.</span>
         <button type="button" class="primary" id="runBtn">Generate Co-Pilot Guidance</button>
       </div>
 
@@ -477,16 +547,17 @@
     <section class="card" id="outputCard">
       <div class="card-title">
         <span>2. Guided Co-Pilot Output</span>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="success" id="saveKbBtn" disabled>Save to KB</button>
           <button type="button" id="copyClosureBtn" disabled>Copy Closure</button>
+          <button type="button" id="copyFullHandoffBtn" disabled title="Copy full structured packet including gates, risks, rollback & drill-downs">Copy Full Handoff</button>
         </div>
       </div>
 
       <div id="outputContainer">
         <div class="section-box">
-          <h3>Direct Execution &amp; Cutover Synthesis</h3>
-          <p>Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left. After generating guidance, use the <strong>Drill Down</strong> bar below to expand any step, dependency, or PM handoff gate.</p>
+          <h3>Gate-Driven Execution &amp; Cutover Synthesis</h3>
+          <p>Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left. Every output enforces explicit execution gates with Done/Blocked criteria and paste-ready handoff summaries.</p>
         </div>
       </div>
 
@@ -542,16 +613,18 @@
   <script>
     const STORAGE_API_KEY = "sap_copilot_gemini_key";
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
+    const STORAGE_SESSION_KEY = "sap_copilot_active_session";
 
     const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation & cutover coach.
 Consultants rely on you to walk them step-by-step through solving incidents, executing processes, running pre-migration readiness steps, resolving S/4HANA conversion checks/migration errors, planning rollbacks (such as S/4HANA conversion back to ECC 6.0), or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
 
 RULES:
 1. Synthesize a complete, self-contained resolution, pre-migration walkthrough, process guide, rollback plan, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
-2. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, rollback/number-range governance, and post-conversion balance/process checks).
-3. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
-4. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
-5. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary.`;
+2. Structure execution around explicit Gates with clear Done-when and Blocked-if criteria.
+3. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, rollback/number-range governance, and post-conversion balance/process checks).
+4. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
+5. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
+6. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary with Scope, Key Risk, Rollback/Re-Enable path, and Gate Status.`;
 
     const els = {
       modeSelect: document.getElementById("modeSelect"),
@@ -564,6 +637,7 @@ RULES:
       detectedTrackBadge: document.getElementById("detectedTrackBadge"),
       statusNote: document.getElementById("statusNote"),
       runBtn: document.getElementById("runBtn"),
+      resetSessionBtn: document.getElementById("resetSessionBtn"),
       leftDrillPanel: document.getElementById("leftDrillPanel"),
       leftDrillContent: document.getElementById("leftDrillContent"),
       clearLeftDrillBtn: document.getElementById("clearLeftDrillBtn"),
@@ -573,6 +647,7 @@ RULES:
       sampleBrownfieldBtn: document.getElementById("sampleBrownfieldBtn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
       copyClosureBtn: document.getElementById("copyClosureBtn"),
+      copyFullHandoffBtn: document.getElementById("copyFullHandoffBtn"),
       outputContainer: document.getElementById("outputContainer"),
       followupBar: document.getElementById("followupBar"),
       followupInput: document.getElementById("followupInput"),
@@ -589,6 +664,8 @@ RULES:
 
     let latestStructuredResult = null;
     let latestContext = null;
+    let gateStatuses = {};
+    let drillDownHistory = [];
 
     if (els.systemPromptText) {
       els.systemPromptText.textContent = SYSTEM_PROMPT;
@@ -650,9 +727,10 @@ RULES:
     }
 
     function extractErrorSignals(rawText) {
-      const codeMatches = rawText.match(/\b[A-Z]{1,4}[-_]?\d{3,5}\b|\bDUMP:[A-Z0-9_]+\b/g) || [];
+      const codeMatches = rawText.match(/ [A-Z]{1,4}[-_]?\d{3,5} | DUMP:[A-Z0-9_]+ /g) || [];
       const uniqueCodes = [...new Set(codeMatches)].slice(0, 6);
-      const lines = rawText.split("\n").map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split("
+").map(l => l.trim()).filter(Boolean);
       const primarySymptom = lines[0] || "SAP scope reported";
 
       const lower = rawText.toLowerCase();
@@ -665,7 +743,7 @@ RULES:
     function extractScopeModules(rawText, effectiveModule) {
       const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "FI-FM", "MM-IV", "MM", "SD", "CO", "FI"];
       const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
-      const found = knownMods.filter(m => new RegExp(`\\b${m.replace("-", "\\-")}\\b`).test(upper));
+      const found = knownMods.filter(m => new RegExp(`\b${m.replace("-", "\-")}\b`).test(upper));
       return found.length ? [...new Set(found)] : [effectiveModule || "SAP"];
     }
 
@@ -811,7 +889,8 @@ RULES:
           risks: [
             "Do not ignore conversion-blocking consistency errors in /SDF/RC_START_CHECK—SUM conversion can halt if unresolved blockers remain.",
             "Treat exemptions as controlled exceptions with clear business/technical ownership, not a shortcut around mandatory data or period prerequisites."
-          ]
+          ],
+          rollback: "Revert any pre-conversion customizing/master transports in DEV/QA or restore pre-conversion ECC 6.0 snapshot if conversion is aborted."
         })
       },
       {
@@ -832,7 +911,8 @@ RULES:
           risks: [
             "Do not accept errors indiscriminately—accepting true data or balance inconsistencies can carry bad figures into ACDOCA or fail final migration checks.",
             "Always reset and re-run from the proper activity step in sequence rather than skipping dependent steps."
-          ]
+          ],
+          rollback: "Use FINS_MIG_STATUS activity reset for step-level re-runs, or restore pre-conversion ECC 6.0 backup if conversion cutover aborts."
         })
       },
       {
@@ -860,7 +940,8 @@ RULES:
             risks: [
               "Do not use manual G/L journal transactions (such as FB50 or F-02) to manually recreate subledger transfers—this breaks subledger-to-GL reconciliation and risks duplicate postings.",
               "Verify reconciliation key closure/status and account determination settings in QA before running live transfers in production."
-            ]
+            ],
+            rollback: `Reverse generated FI-GL transfer document via FB08 (after checking ${ctx.effectiveModule} transfer reversal rules) and re-run ${reconcileTool}.`
           };
         }
       },
@@ -889,7 +970,8 @@ RULES:
             risks: [
               "Do not delete master data directly in database tables or via SE16N—this breaks referential integrity, audit trails, and reporting.",
               `Rolling back active number ranges (${rangeTcode}) risks duplicate-key update terminations (ABAP dumps) during concurrent creation.`
-            ]
+            ],
+            rollback: `Unset deletion indicator via ${flagTcode} prior to SARA archiving; never roll back issued number-range counters.`
           };
         }
       },
@@ -913,7 +995,8 @@ RULES:
             risks: [
               "Do not post an ad-hoc opposite journal entry as a substitute for standard reversal if a dedicated reversal function exists—it can leave open items unmatched or break subledger links.",
               "Verify open posting periods (OB52) for the chosen reversal posting date so backdated reversals are not blocked."
-            ]
+            ],
+            rollback: "Re-post corrected original entry after verifying open items and clearing status."
           };
         }
       },
@@ -937,7 +1020,8 @@ RULES:
             risks: [
               "Do not clear open items across mismatched accounts, currencies, or posting periods without checking exchange-rate differences and open-item age.",
               "Confirm whether residual items or partial payments match business intent before posting clearing in production."
-            ]
+            ],
+            rollback: "Reset and reverse incorrect clearing via FBRA (or FP07 in FI-CA) in an open OB52 posting period."
           };
         }
       },
@@ -961,7 +1045,8 @@ RULES:
             risks: [
               "Check open/cleared status and date filters—restrictive dates or saved layouts can hide items posted in prior periods.",
               "Keep inspection in display/reporting transactions until you confirm what change or posting action is actually needed."
-            ]
+            ],
+            rollback: "Read-only inquiry — no system state altered."
           };
         }
       },
@@ -985,7 +1070,8 @@ RULES:
             risks: [
               "Do not modify customizing tables directly in production if your landscape enforces transport-controlled configuration changes.",
               "Check shared assignments (such as variants or tolerance keys used by multiple company codes/plants) so a change for one unit does not unintendedly alter others."
-            ]
+            ],
+            rollback: "Capture pre-change IMG values and transport a revert customizing transport through DEV -> QA -> PRD if needed."
           };
         }
       },
@@ -1012,7 +1098,8 @@ RULES:
               ctx.isEcc
                 ? "Verify ECC 6.0 LSMW/batch-input session handling and authorizations before running large volumes."
                 : "Confirm S/4HANA Migration Cockpit object templates, staging tables, and authorizations before running at scale."
-            ]
+            ],
+            rollback: `Flag unposted batch records for deletion (${obj?.tcodeMap?.deleteFlag || "standard deletion flag"}) or reverse linked opening postings via ${obj?.tcodeMap?.reverse || "FB08 / AB08"}.`
           };
         }
       },
@@ -1034,7 +1121,8 @@ RULES:
           risks: [
             "Avoid leaving wide prior or future fiscal period ranges open in production to prevent accidental backdated or wrong-period postings.",
             "Confirm whether OB52 updates are client-specific or require a customizing transport in your landscape."
-          ]
+          ],
+          rollback: "Restore original From/To period intervals in OB52 immediately after posting/migration finishes."
         })
       },
       {
@@ -1061,7 +1149,8 @@ RULES:
               ctx.isS4
                 ? "Classic customer/vendor T-codes redirect to BP in S/4HANA—confirm required BP roles and screen field groups."
                 : "Verify field-status rules and transport dependencies before changing live master data."
-            ]
+            ],
+            rollback: `Restore prior field values in ${createTcode} (documented before edit) and re-verify downstream postings.`
           };
         }
       },
@@ -1085,7 +1174,8 @@ RULES:
             risks: [
               "Do not post manual journals directly to reconciliation accounts unless explicitly authorized and reconciled.",
               "Verify document splitting, tax derivation, and approval controls in your target landscape before live posting."
-            ]
+            ],
+            rollback: `Reverse posted document via ${obj?.tcodeMap?.reverse || "FB08"} in an open OB52 posting period.`
           };
         }
       }
@@ -1094,16 +1184,18 @@ RULES:
     function sanitizeDynamicSubject(rawText, effectiveModule) {
       const stripped = String(rawText || "")
         .replace(/spro\s*->[\s\S]*$/i, "")
-        .replace(/search\s+img\s+activity\s+for\s+["']?[^"'\n]+["']?/gi, "")
-        .replace(/\b(img\s+activity|customizing\s+path|fiori\s+app\s+reference)\b/gi, "")
+        .replace(/search\s+img\s+activity\s+for\s+["']?[^"'
+]+["']?/gi, "")
+        .replace(/ (img\s+activity|customizing\s+path|fiori\s+app\s+reference) /gi, "")
         .replace(/^(i\s+want\s+to|please|can\s+you|help\s+me\s+(to)?|how\s+(do\s+i|to)|walk\s+me\s+through)\s+/i, "")
-        .split(/[.!?\n]/)[0]
+        .split(/[.!?
+]/)[0]
         .trim();
 
       if (!stripped || stripped.length > 76) {
         return `${effectiveModule || "SAP"} Process`;
       }
-      return stripped.replace(/\b\w/g, ch => ch.toUpperCase());
+      return stripped.replace(/ \w/g, ch => ch.toUpperCase());
     }
 
     function inferDynamicTopic(rawText, effectiveModule) {
@@ -1112,7 +1204,7 @@ RULES:
         .trim();
 
       const shortTopic = cleaned.length > 0 && cleaned.length <= 64 ? cleaned : `${effectiveModule} Subject`;
-      return shortTopic.replace(/\b\w/g, ch => ch.toUpperCase());
+      return shortTopic.replace(/ \w/g, ch => ch.toUpperCase());
     }
 
     function buildDynamicObject(topicLabel, effectiveModule, intentId, isS4) {
@@ -1161,47 +1253,57 @@ RULES:
     }
 
     function attachExecutionGates(steps, gateType) {
-      const labelsByType = {
+      const specsByType = {
         rollback: [
-          "Gate 1 [Restore & Freeze]",
-          "Gate 2 [Number Ranges & Periods]",
-          "Gate 3 [System & Balance Check]",
-          "Gate 4 [PM & Re-Entry Sign-Off]"
+          { label: "Gate 1 [Restore & Freeze]", done: "Pre-conversion ECC 6.0 backup restored and interfaces/jobs locked", blocked: "Backup timestamp unverified or live traffic still posting" },
+          { label: "Gate 2 [Number Ranges & Periods]", done: "FBN1/SNRO intervals & OB52 periods verified without backward counter reset", blocked: "Duplicate number collision risk or wrong period open" },
+          { label: "Gate 3 [System & Balance Check]", done: "SM37/SM58 clean and subledger/GL balances tie to pre-cutover baseline", blocked: "Failed queues/jobs or unexplained balance variance" },
+          { label: "Gate 4 [PM & Re-Entry Sign-Off]", done: "Restore evidence, catch-up log & PM sign-off recorded", blocked: "Open exceptions lack owner or PM approval" }
         ],
         greenfield: [
-          "Gate 1 [Scope & Cut-Off]",
-          "Gate 2 [Cleansing & Pilot]",
-          "Gate 3 [Cutover Load]",
-          "Gate 4 [TB & Open-Item Tie-Out]",
-          "Gate 5 [Rollback & PM Sign-Off]"
+          { label: "Gate 1 [Scope & Cut-Off]", done: "Legacy frozen, TB/open-item cut-off extracted, OB52 & control toggles ready", blocked: "Legacy postings still active or cut-off extract untied" },
+          { label: "Gate 2 [Cleansing & Pilot]", done: "Mapping validated & QA pilot migration load passed cleanly", blocked: "Mandatory fields, number ranges, or validation rules fail" },
+          { label: "Gate 3 [Cutover Load]", done: "Master, open items & TB loaded in dependency order with batch logs", blocked: "Rejected load records unresolved or out-of-sequence load" },
+          { label: "Gate 4 [TB & Subledger Tie-Out]", done: "TB & subledger-to-GL balances reconcile to legacy cut-off & bypasses re-enabled", blocked: "Variance between TB/subledger/GL or temporary bypass still active" },
+          { label: "Gate 5 [Rollback & PM Sign-Off]", done: "Reversal/reset readiness (FB08/FBRA) & PM go-live sign-off documented", blocked: "Deferred items or rollback owners unassigned" }
         ],
         brownfield: [
-          "Gate 1 [Readiness & Backup]",
-          "Gate 2 [SUM Conversion]",
-          "Gate 3 [Migration Monitor & Data]",
-          "Gate 4 [Balance & Rollback Check]",
-          "Gate 5 [PM Cutover Sign-Off]"
+          { label: "Gate 1 [Readiness & Backup]", done: "/SDF/RC_START_CHECK blockers cleared, ATC/SPDD/SPAU scoped & ECC 6.0 backup verified", blocked: "Return code 7 blockers open or no verified ECC rollback snapshot" },
+          { label: "Gate 2 [SUM Conversion]", done: "SUM technical/data conversion & SPDD/SPAU adjustments completed", blocked: "Conversion phase halted or dictionary/custom code errors open" },
+          { label: "Gate 3 [Migration Monitor & Data]", done: "FINS_MIG_STATUS/cockpit steps completed & OB52 periods verified", blocked: "Unaccepted migration errors or un-reset failed steps remain" },
+          { label: "Gate 4 [Balance & Rollback Check]", done: "Subledger-to-ACDOCA/GL balances tie out, FBN1/SNRO safe & ECC rollback ready", blocked: "Subledger/GL variance or unverified number-range intervals" },
+          { label: "Gate 5 [PM Cutover Sign-Off]", done: "Gate status, exceptions & rollback/re-entry criteria signed off by PM", blocked: "Critical exceptions unresolved without PM sign-off" }
         ],
         incident: [
-          "Gate 1 [Triage & Scope]",
-          "Gate 2 [Root-Cause Fix]",
-          "Gate 3 [QA & Rollback Check]",
-          "Gate 4 [Verification & Closure]"
+          { label: "Gate 1 [Triage & Scope]", done: "Exact symptom, error codes, company code/doc & OB52 period isolated", blocked: "Symptom or affected object/period still ambiguous" },
+          { label: "Gate 2 [Root-Cause Fix]", done: "Upstream data/config root cause addressed without unsafe table edits", blocked: "Fix relies on bypassing validations or direct table edits" },
+          { label: "Gate 3 [QA & Rollback Check]", done: "Validated in QA with transport & FB08/FBRA/config revert path ready", blocked: "Untested in QA or no reversal/rollback plan defined" },
+          { label: "Gate 4 [Verification & Closure]", done: "Live re-test passed, balances tie out & closure summary recorded", blocked: "Post-fix variance or unverified downstream impact" }
+        ],
+        process: [
+          { label: "Gate 1 [Entry & Scope]", done: "Standard T-code/Fiori app, IMG path & target org scope confirmed", blocked: "Wrong transaction/app or unverified landscape release" },
+          { label: "Gate 2 [Prerequisites & Controls]", done: "OB52 periods, number ranges, master prerequisites & auths verified", blocked: "Closed period, missing prerequisite master, or missing auth" },
+          { label: "Gate 3 [QA Pilot Execution]", done: "1 pilot record/posting verified in QA under transport/change rules", blocked: "Pilot fails validation or creates unintended postings" },
+          { label: "Gate 4 [Reversal & Reconciliation]", done: "Reversal/revert path & subledger-to-GL reconciliation confirmed", blocked: "No rollback path or unreconciled balance impact" }
         ]
       };
 
-      const gateLabels = labelsByType[gateType] || [
-        "Gate 1 [Scope & Freeze]",
-        "Gate 2 [Prerequisites & Baseline]",
-        "Gate 3 [QA Change & Transport]",
-        "Gate 4 [Pilot & Re-Enable Check]",
-        "Gate 5 [Reconciliation & Sign-Off]"
+      const specs = specsByType[gateType] || [
+        { label: "Gate 1 [Scope & Freeze]", done: "Org/control keys & baseline values recorded", blocked: "Scope or pre-change baseline unrecorded" },
+        { label: "Gate 2 [Prerequisites & Baseline]", done: "IMG node, OB52 periods & dependencies verified", blocked: "Closed periods or missing prerequisites" },
+        { label: "Gate 3 [QA Change & Transport]", done: "Change applied in QA under tracked transport", blocked: "Applied directly in PRD or untracked transport" },
+        { label: "Gate 4 [Pilot & Re-Enable Check]", done: "Pilot load passed & control re-enable path tested", blocked: "Pilot errors or untested restore procedure" },
+        { label: "Gate 5 [Reconciliation & Sign-Off]", done: "Controls restored, balances reconciled & sign-off logged", blocked: "Temporary bypass left active or balances untied" }
       ];
 
       return (steps || []).map((step, idx) => {
         const cleanedStep = String(step).replace(/^\d+\.\s*/, "");
-        const prefix = gateLabels[idx] || `Gate ${idx + 1}`;
-        return `${prefix} — ${cleanedStep}`;
+        const spec = specs[idx] || {
+          label: `Gate ${idx + 1}`,
+          done: "Step verified in QA/target",
+          blocked: "Unverified behavior or open error"
+        };
+        return `${spec.label} — ${cleanedStep} | Done when: ${spec.done}. | Blocked if: ${spec.blocked}.`;
       });
     }
 
@@ -1209,17 +1311,17 @@ RULES:
       const combined = `${ctx.effectiveModule || ""} ${ctx.rawText || ""}`;
       const lower = combined.toLowerCase();
 
-      const isDisable = /\b(deactivate|deactive|disable|turn\s+off|suppress|bypass|suspend|freeze|close|block)\b/.test(lower);
-      const isEnable = /\b(activate|enable|re-?enable|restore|reopen|unblock|resume)\b/.test(lower);
+      const isDisable = / (deactivate|deactive|disable|turn\s+off|suppress|bypass|suspend|freeze|close|block) /.test(lower);
+      const isEnable = / (activate|enable|re-?enable|restore|reopen|unblock|resume) /.test(lower);
       const stateVerb = isDisable && !isEnable
         ? "Deactivate / Disable"
         : isEnable && !isDisable
           ? "Activate / Re-Enable"
           : "Configure & Adjust";
 
-      const isCommitmentOrBudget = /\b(commitment|commitments|update\s+profile|budget|derivation|fm\s+area|funds\s+management|fi-?fm|psm-?fm)\b/.test(lower);
-      const isWorkflowOrApproval = /\b(workflow|approval|release\s+strategy|event\s+linkage|swetypv)\b/.test(lower);
-      const isPeriodOrLock = /\b(posting\s+period|period\s+variant|ob52|obbo|number\s+range|lock|freeze)\b/.test(lower);
+      const isCommitmentOrBudget = / (commitment|commitments|update\s+profile|budget|derivation|fm\s+area|funds\s+management|fi-?fm|psm-?fm) /.test(lower);
+      const isWorkflowOrApproval = / (workflow|approval|release\s+strategy|event\s+linkage|swetypv) /.test(lower);
+      const isPeriodOrLock = / (posting\s+period|period\s+variant|ob52|obbo|number\s+range|lock|freeze) /.test(lower);
 
       const controlFamily = isCommitmentOrBudget
         ? {
@@ -1253,7 +1355,7 @@ RULES:
                 restoreRule: "revert temporary migration/test settings to standard go-live configuration"
               };
 
-      const isMigrationOrCutover = /\b(migration|opening\s+balance|opening\s+balances|cutover|cut-?over|go-?live|batch|load)\b/.test(lower);
+      const isMigrationOrCutover = / (migration|opening\s+balance|opening\s+balances|cutover|cut-?over|go-?live|batch|load) /.test(lower);
 
       return {
         stateVerb,
@@ -1286,19 +1388,20 @@ RULES:
           isMigrationOrCutover
             ? "Never leave temporary migration bypasses or deactivations active after the load completes—re-enable controls and reconcile balances."
             : "Avoid editing unrelated master data or broadening customizing scope beyond the target object/unit."
-        ]
+        ],
+        rollback: `Revert customizing transport / restore pre-change ${controlFamily.scopeLabel} values documented at Gate 1 and re-verify in QA.`
       };
     }
 
     function isPreMigrationRequest(lower) {
-      return /\b(pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment)\b/i.test(lower);
+      return / (pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment) /i.test(lower);
     }
 
     function buildPreMigrationWalkthrough(ctx) {
       const mod = ctx.effectiveModule || "SAP";
       const subject = sanitizeDynamicSubject(ctx.rawText, mod);
-      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
-      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
+      const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${mod} ${ctx.rawText}`);
+      const isFica = / (FI-CA|FICA) /i.test(`${mod} ${ctx.rawText}`);
 
       const sproPath = isFm
         ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
@@ -1340,15 +1443,18 @@ RULES:
           }
         ],
         closure: [
-          `Pre-Migration Task: ${subject} (${mod})`,
+          `Scope: ${subject} (${mod})`,
           `Approach: ${dynProc.approach}`,
-          "Verification: Gates 1–5 defined with QA pilot, control re-enablement, and reconciliation exit checks."
-        ].join("\n")
+          `Key Risk: ${dynProc.risks[0]}`,
+          `Rollback / Re-Enable: ${dynProc.rollback}`,
+          "Gate Status: Gates 1–5 defined with QA pilot, control re-enablement, and reconciliation exit checks."
+        ].join("
+")
       };
     }
 
     function isRollbackOrRestoreRequest(lower) {
-      return /\b(rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback)\b/i.test(lower);
+      return / (rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback) /i.test(lower);
     }
 
     function buildRollbackWalkthrough(ctx) {
@@ -1356,9 +1462,9 @@ RULES:
       const subject = sanitizeDynamicSubject(ctx.rawText, mod);
 
       const gatedRecoverySteps = attachExecutionGates([
-        `Restore pre-conversion ECC 6.0 database/system backup for "${subject}" (not an in-app reversal of S/4HANA migration tables), confirm backup timestamp, and keep postings and RFC/interface queues frozen during recovery.`,
+        `Restore pre-conversion ECC 6.0 database/system backup for "${subject}" (not an in-app reversal of S/4HANA migration tables), confirm backup timestamp, and keep postings and RFC/interface queues frozen across connected systems during recovery.`,
         "Verify number-range intervals (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward over already-issued numbers—and confirm OBBO / OB52 posting periods.",
-        `Confirm ECC 6.0 startup, background jobs (SM37), and interface queues (SM58 / queues) with Basis, and spot-check ${mod} documents and balances against the pre-cutover baseline.`,
+        `Confirm ECC 6.0 startup, background jobs (SM37), and interface/IDoc queues (SM58 / BD87 / queues) with Basis, and reconcile ${mod} subledger-to-GL balances against the pre-cutover baseline.`,
         "Record restore point, verified checks, any post-backup catch-up items, and PM sign-off before resuming live business operations."
       ], "rollback");
 
@@ -1373,13 +1479,13 @@ RULES:
             heading: "Rollback Strategy (S/4HANA Conversion to ECC 6.0)",
             items: [
               `Treat S/4HANA-to-ECC 6.0 rollback as a controlled database/system restore to the pre-conversion ECC 6.0 backup point for "${subject}"—not an in-app reversal of converted tables.`,
-              "Confirm exact backup timestamp, freeze active interfaces/jobs during restore, and capture any post-backup changes needed for re-entry."
+              "Confirm exact backup timestamp, freeze active interfaces/IDocs/jobs across connected systems during restore, and capture any post-backup changes needed for re-entry."
             ]
           },
           {
-            heading: "Document Number Management (S/4HANA & ECC 6.0)",
+            heading: "Document Number Management & Cross-System Safety",
             items: [
-              "Stop postings and interface traffic across S/4HANA and ECC 6.0 during cutover/rollback so number ranges are not consumed on an unverified or rolled-back state.",
+              "Stop postings and interface traffic across S/4HANA, ECC 6.0, and connected feeds during cutover/rollback so number ranges are not consumed on an unverified or rolled-back state.",
               "After restoring ECC 6.0, verify number ranges (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward to reuse already-issued document numbers."
             ]
           },
@@ -1396,10 +1502,12 @@ RULES:
           }
         ],
         closure: [
-          `Rollback Scope: ${subject} (${mod})`,
-          "Rollback Path: Restore pre-conversion ECC 6.0 backup, lock interfaces during cutover, verify FBN1/SNRO number ranges & OB52 periods, and spot-check balances.",
-          "Status: Gates 1–4 defined for PM cutover / contingency review."
-        ].join("\n")
+          `Scope: ${subject} (${mod})`,
+          "Key Risk: Number-range collision or un-frozen cross-system interfaces corrupting restored ECC 6.0 state.",
+          "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, lock interfaces/IDocs during cutover, verify FBN1/SNRO number ranges & OB52 periods, and reconcile subledger-to-GL balances.",
+          "Gate Status: Gates 1–4 defined for PM cutover / contingency review."
+        ].join("
+")
       };
     }
 
@@ -1409,8 +1517,8 @@ RULES:
       applies: (obj, ctx) => {
         const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
         const mod = ctx.effectiveModule || "SAP";
-        const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
-        const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
+        const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${mod} ${ctx.rawText}`);
+        const isWorkflow = / (workflow|approval) /i.test(ctx.lower);
 
         const scopeDetail = isFm
           ? "Funds Management (FI-FM) commitment update / migration window controls"
@@ -1430,14 +1538,15 @@ RULES:
           risks: [
             "Avoid editing unrelated master records (such as G/L accounts in FS00) when resolving a workflow, approval, or commitment/migration control.",
             "Always restore temporary migration bypasses/deactivations and reconcile balances before closing cutover."
-          ]
+          ],
+          rollback: `Restore pre-change ${scopeDetail} configuration via tracked transport and reconcile subledger/GL balances.`
         };
       }
     };
 
     function resolveAdditiveOverride(ctx) {
-      const hasToggleVerb = /\b(deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable)\b/i.test(ctx.lower);
-      const hasControlOrMigration = /\b(workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data)\b/i.test(ctx.lower);
+      const hasToggleVerb = / (deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable) /i.test(ctx.lower);
+      const hasControlOrMigration = / (workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data) /i.test(ctx.lower);
 
       if (!hasToggleVerb || !hasControlOrMigration) {
         return null;
@@ -1445,7 +1554,7 @@ RULES:
 
       const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
       const modUpper = (ctx.effectiveModule || "SAP").toUpperCase();
-      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${modUpper} ${ctx.rawText}`);
+      const isFm = / (FI-FM|PSM-FM|FM) /i.test(`${modUpper} ${ctx.rawText}`);
 
       const sproPath = isFm
         ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
@@ -1501,7 +1610,7 @@ RULES:
       }
 
       if (!bestIntent && mode === "process") {
-        if (/\btransfer\b/.test(lower) && /\b(fi|gl|general ledger)\b/.test(lower)) {
+        if (/ transfer /.test(lower) && / (fi|gl|general ledger) /.test(lower)) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "TRANSFER_SUBLEDGER_TO_GL");
         } else if (lower.includes("clear") || lower.includes("settle")) {
           bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
@@ -1542,17 +1651,17 @@ RULES:
     function buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel) {
       const rawGates = track === "brownfield"
         ? [
-            `Pre-Conversion Readiness, Freeze & Backup (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze, run /SDF/RC_START_CHECK in client 000 (or via SUM), verify ${isS4 ? "S/4HANA release/simplification/SUM prerequisites" : isEcc ? "ECC 6.0 source readiness & custom code checks (ATC / SPDD / SPAU)" : "release readiness & custom code/simplification checks"}, and verify the pre-conversion ECC 6.0 backup/rollback point and OBBO / OB52 period state.`,
+            `Pre-Conversion Readiness, Freeze & Backup (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze & connected interface/IDoc freeze, run /SDF/RC_START_CHECK in client 000 (or via SUM), verify ${isS4 ? "S/4HANA release/simplification/SUM prerequisites" : isEcc ? "ECC 6.0 source readiness & custom code checks (ATC / SPDD / SPAU)" : "release readiness & custom code/simplification checks"}, and verify the pre-conversion ECC 6.0 backup/rollback point and OBBO / OB52 period state.`,
             `Technical Conversion Execution (${modSummary}): Execute SUM / database & data conversion steps for "${sig.primarySymptom}" in sequence, logging phase timings, warnings, and errors, and complete custom code/dictionary adjustments (ATC / SPDD / SPAU).`,
             `Post-Conversion Data & Migration Monitor Checks (${modSummary}): Validate converted master data, open items, clearing status, OB52 posting periods, and FINS_MIG_STATUS / migration cockpit steps (fixing vs. accepting permitted errors and resetting/repeating in sequence).`,
-            `Balance Tie-Out, Number Ranges & Rollback Readiness (${modSummary}): Reconcile post-conversion G/L and subledger balances, verify number-range intervals (FBN1 / SNRO) without rolling counters backward over issued numbers, and confirm ECC 6.0 rollback/interface-freeze readiness.`,
+            `Subledger-to-GL Tie-Out, Number Ranges & Rollback Readiness (${modSummary}): Reconcile post-conversion subledgers (FI-AP/AR/AA/CA) against ACDOCA/FI-GL balances, verify number-range intervals (FBN1 / SNRO) without rolling counters backward over issued numbers, and confirm ECC 6.0 rollback/interface-freeze readiness.`,
             `PM Cutover Sign-Off & Handoff: Deliver completed gate status, open exceptions, rollback/re-entry criteria, and go-live sign-off to the PM.`
           ]
         : [
-            `Legacy Cut-Off, Freeze & TB/Open-Item Extraction (${modSummary} · ${objLabel}): Freeze legacy postings for "${sig.primarySymptom}", lock target configuration/transports, extract legacy Trial Balance (TB) and open items at cut-off, and verify OBBO / OB52 periods, number ranges, and pre-migration control toggles.`,
+            `Legacy Cut-Off, Freeze & TB/Open-Item Extraction (${modSummary} · ${objLabel}): Freeze legacy postings & connected interfaces for "${sig.primarySymptom}", lock target configuration/transports, extract legacy Trial Balance (TB) and open items at cut-off, and verify OBBO / OB52 periods, number ranges, and pre-migration control toggles.`,
             `Data Cleansing, Mapping & Pilot Load: Cleanse and map master data, open items, and opening balances in dependency order, then run a pilot batch in QA/target to verify validation rules and error handling.`,
             `Sequenced Cutover Data Load (${modSummary}): Execute master, open-item, and TB/opening balance loads for "${sig.primarySymptom}" in dependency order within the cutover window, logging batch IDs and rejected records.`,
-            `TB & Open-Item Tie-Out (${modSummary}): Reconcile migrated Trial Balance (TB), open AP/AR/subledger items, and record counts against legacy cut-off extracts, and re-enable any temporary migration control bypasses.`,
+            `TB & Subledger-to-GL Tie-Out (${modSummary}): Reconcile migrated Trial Balance (TB), open AP/AR/AA/subledger items against FI-GL/ACDOCA, and record counts against legacy cut-off extracts, and re-enable any temporary migration control bypasses.`,
             `Rollback/Reversal Contingency & PM Sign-Off: Confirm reversal/reset steps (e.g., FB08 / FBRA), log any deferred items, and record formal PM go-live sign-off.`
           ];
 
@@ -1565,7 +1674,7 @@ RULES:
           heading: "PM Handoff & Gate Exit Criteria",
           items: [
             `Target Landscape: ${effectiveLandscape}`,
-            "Exit Rule: Do not advance past a gate while conversion-blocking errors, unresolved TB/open-item variances, or unverified rollback/re-enable procedures remain open."
+            "Exit Rule: Do not advance past a gate while conversion-blocking errors, unresolved TB/subledger-to-GL variances, or unverified rollback/re-enable procedures remain open."
           ]
         }
       ];
@@ -1581,9 +1690,9 @@ RULES:
       const sections = track === "brownfield"
         ? [
             {
-              heading: "Phase 0 — Pre-Conversion Controls, Rollback Backup & Number-Range Guardrails",
+              heading: "Phase 0 — Pre-Conversion Controls, Cross-System Freeze & Rollback Guardrails",
               items: [
-                `Pre-Conversion & Control Prep (${modSummary}): Confirm pre-migration control settings (workflows, commitment/posting rules, locks), verify open posting periods (OBBO / OB52), and record exact number-range intervals (FBN1 / SNRO) before starting conversion.`,
+                `Pre-Conversion & Control Prep (${modSummary}): Confirm pre-migration control settings (workflows, commitment/posting rules, locks), freeze connected interfaces/IDocs, verify open posting periods (OBBO / OB52), and record exact number-range intervals (FBN1 / SNRO) before starting conversion.`,
                 "Rollback & ECC 6.0 Recovery Readiness: Confirm pre-conversion ECC 6.0 database/system backup point, interface freeze procedure, and number-range/reconciliation checks if rollback from S/4HANA to ECC 6.0 is required."
               ]
             },
@@ -1608,7 +1717,7 @@ RULES:
               heading: "Phase 0 — Pre-Migration Controls, Re-Enablement Plan & Rollback Guardrails",
               items: [
                 `Pre-Migration Enablement (${modSummary}): Complete prerequisite control adjustments (such as temporary workflow/commitment toggles, posting periods in OBBO / OB52, and number-range checks) and test on a pilot batch in QA with clear re-enablement rules.`,
-                "Contingency & Rollback Guardrail: Keep interface/job freezes, number-range checks, and reversal/restore procedures documented before executing full cutover loads."
+                "Contingency & Rollback Guardrail: Keep cross-system interface/job freezes, number-range checks, and reversal/restore procedures documented before executing full cutover loads."
               ]
             },
             ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel),
@@ -1631,7 +1740,8 @@ RULES:
       if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
         });
       }
 
@@ -1647,12 +1757,18 @@ RULES:
         sections,
         closure: [
           `Cutover Track: ${trackLabel}`,
-          `Cutover Scope: ${sig.primarySymptom} (${modSummary})`,
-          `Target Landscape: ${effectiveLandscape}`,
+          `Scope: ${sig.primarySymptom} (${modSummary}) · Landscape: ${effectiveLandscape}`,
           track === "brownfield"
-            ? "PM Handoff Status: Gates 1–5 (Readiness/Backup -> SUM Conversion -> FINS_MIG_STATUS/Data -> Balance/Rollback Check -> PM Sign-Off) defined."
-            : "PM Handoff Status: Gates 1–5 (Scope/Cut-Off -> Cleansing/Pilot -> Cutover Load -> TB/Open-Item Tie-Out -> Rollback/PM Sign-Off) defined."
-        ].join("\n")
+            ? "Key Risk: Unresolved /SDF/RC_START_CHECK or FINS_MIG_STATUS blockers, subledger-to-ACDOCA variance, or unverified number-range intervals."
+            : "Key Risk: Untied TB / subledger-to-GL opening balances or temporary migration bypasses left active after cutover.",
+          track === "brownfield"
+            ? "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, freeze interfaces/IDocs, verify FBN1/SNRO & OB52, and reconcile balances."
+            : "Rollback / Reversal Path: Reverse/reset cutover load documents (FB08 / FBRA), re-enable migration controls, and re-run after fixing exceptions.",
+          track === "brownfield"
+            ? "Gate Status: Gates 1–5 (Readiness/Backup -> SUM Conversion -> FINS_MIG_STATUS/Data -> Subledger/GL & Rollback Check -> PM Sign-Off) defined."
+            : "Gate Status: Gates 1–5 (Scope/Cut-Off -> Cleansing/Pilot -> Cutover Load -> TB/Subledger Tie-Out -> Rollback/PM Sign-Off) defined."
+        ].join("
+")
       };
     }
 
@@ -1702,7 +1818,8 @@ RULES:
         if (kbMatches.length) {
           rb.sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
           });
         }
         return rb;
@@ -1713,7 +1830,8 @@ RULES:
         if (kbMatches.length) {
           preMig.sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
           });
         }
         return preMig;
@@ -1740,7 +1858,8 @@ RULES:
                   : isS4
                     ? "Confirm S/4HANA Fiori app vs. SAP GUI transaction availability and release-specific rules."
                     : "Confirm landscape-specific transaction/app availability before executing in live systems."
-              ]
+              ],
+              rollback: `Reverse or revert QA/production test changes using standard ${effectiveModule} reversal/transport controls.`
             };
 
         const INTENT_TCODE_KEYS = {
@@ -1774,17 +1893,20 @@ RULES:
           navSummary.push(`IMG / Customizing Path: ${obj.spro}`);
         }
 
+        const gatedProcessSteps = attachExecutionGates(synthesized.steps, "process");
+
         const sections = [
           { heading: "Best Recommended Approach", items: [synthesized.approach] },
           ...(navSummary.length ? [{ heading: "Navigation & System Entry Points", items: navSummary }] : []),
-          { heading: "Step-by-Step Execution & Verification", items: synthesized.steps },
-          { heading: "Key Risks to Avoid", items: synthesized.risks }
+          { heading: "Gated Process Execution & Verification (Gates 1–4)", items: gatedProcessSteps },
+          { heading: "Key Risks & Rollback Guardrails", items: [...synthesized.risks, `Rollback / Revert Path: ${synthesized.rollback || "Verify standard reversal/transport revert in QA."}`] }
         ];
 
         if (kbMatches.length) {
           sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
           });
         }
 
@@ -1796,10 +1918,13 @@ RULES:
           hasDriftWarning,
           sections,
           closure: [
-            `Request: ${sig.primarySymptom}`,
-            `Recommended Approach: ${synthesized.approach} (${effectiveLandscape}).`,
-            `Verification: Tested in QA/test client with reversal and reconciliation checks confirmed.`
-          ].join("\n")
+            `Scope: ${sig.primarySymptom} (${effectiveModule}) · Landscape: ${effectiveLandscape}`,
+            `Recommended Approach: ${synthesized.approach}`,
+            `Key Risk: ${synthesized.risks[0]}`,
+            `Rollback / Revert Path: ${synthesized.rollback || "Verify standard reversal/transport revert in QA."}`,
+            "Gate Status: Gates 1–4 defined with QA pilot, reversal, and reconciliation checks."
+          ].join("
+")
         };
       }
 
@@ -1814,19 +1939,20 @@ RULES:
             ]
           },
           {
-            heading: "Step-by-Step Conversion & Migration Checks",
-            items: convRes.steps
+            heading: "Gated Conversion & Migration Checks (Gates 1–4)",
+            items: attachExecutionGates(convRes.steps, "incident")
           },
           {
-            heading: "Conversion Risks to Avoid",
-            items: convRes.risks
+            heading: "Conversion Risks & Rollback Guardrails",
+            items: [...convRes.risks, `Rollback / Recovery Path: ${convRes.rollback}`]
           }
         ];
 
         if (kbMatches.length) {
           sections.push({
             heading: "Matching Verified KB Entries",
-            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+            items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
           });
         }
 
@@ -1838,10 +1964,13 @@ RULES:
           hasDriftWarning,
           sections,
           closure: [
-            `Conversion Item / Symptom: ${sig.primarySymptom}`,
+            `Scope: ${sig.primarySymptom} (${effectiveModule}) · Landscape: ${effectiveLandscape}`,
             `Resolution Path: ${convRes.approach}`,
-            `Landscape: ${effectiveLandscape}`
-          ].join("\n")
+            `Key Risk: ${convRes.risks[0]}`,
+            `Rollback / Recovery Path: ${convRes.rollback}`,
+            "Gate Status: Gates 1–4 defined for conversion triage and verification."
+          ].join("
+")
         };
       }
 
@@ -1867,7 +1996,8 @@ RULES:
       if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
         });
       }
 
@@ -1879,10 +2009,13 @@ RULES:
         hasDriftWarning,
         sections,
         closure: [
-          `Symptom: ${sig.primarySymptom}`,
+          `Scope: ${sig.primarySymptom} (${effectiveModule}) · Landscape: ${effectiveLandscape}`,
           `Root Cause & Best Fix: ${primaryFix}`,
-          `Landscape: ${effectiveLandscape}`
-        ].join("\n")
+          "Key Risk: Bypassing validations or widening tolerances without reconciling source records masks underlying discrepancies.",
+          "Rollback / Reversal Path: Reverse test/live postings via FB08 / FBRA / MR8M or revert customizing transport in QA/PRD.",
+          "Gate Status: Gates 1–4 (Triage -> Root-Cause Fix -> QA & Rollback Check -> Verification & Closure) defined."
+        ].join("
+")
       };
     }
 
@@ -1891,7 +2024,12 @@ RULES:
       if (!apiKey) return null;
 
       const contextBlock = priorContext
-        ? `\nPrior Guidance Context:\nTitle: ${priorContext.title}\nClosure: ${priorContext.closure}\nSections: ${JSON.stringify(priorContext.sections)}\n`
+        ? `
+Prior Guidance Context:
+Title: ${priorContext.title}
+Closure: ${priorContext.closure}
+Sections: ${JSON.stringify(priorContext.sections)}
+`
         : "";
 
       const userPrompt = [
@@ -1901,9 +2039,12 @@ RULES:
         `Module/Component: ${mod || "Not specified"}`,
         `Synthesis Mode: ${sourceHint}`,
         contextBlock,
-        `Request / Follow-Up:\n${rawText}`,
-        `\nReturn strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
-      ].filter(Boolean).join("\n");
+        `Request / Follow-Up:
+${rawText}`,
+        `
+Return strict JSON with keys: title (string), sections (array of {heading: string, items: string[]}), closure (string).`
+      ].filter(Boolean).join("
+");
 
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
@@ -1964,53 +2105,149 @@ RULES:
       }
     }
 
-    function renderLeftDrillDown(drillResult, questionText) {
-      if (!els.leftDrillPanel || !els.leftDrillContent || !drillResult) return;
-      const topItems = (drillResult.sections || [])
-        .slice(0, 2)
-        .map(sec => {
-          const bullets = (sec.items || [])
-            .slice(0, 3)
-            .map(it => `<li>${escapeHtml(it)}</li>`)
-            .join("");
-          return `<div style="margin-bottom:8px;"><strong style="font-size:12px; color:#93c5fd;">${escapeHtml(sec.heading)}</strong><ul style="margin:4px 0 0; padding-left:16px;">${bullets}</ul></div>`;
-        })
-        .join("");
+    function persistSessionState() {
+      try {
+        const snapshot = {
+          inputs: {
+            mode: els.modeSelect?.value || "auto",
+            cutoverTrack: els.cutoverTrackSelect?.value || "auto",
+            landscape: els.landscapeSelect?.value || "",
+            module: els.moduleInput?.value || "",
+            sourceHint: els.sourceHintSelect?.value || "Direct Synthesis (No External Docs Needed)",
+            prompt: els.promptInput?.value || ""
+          },
+          latestStructuredResult,
+          latestContext,
+          gateStatuses,
+          drillDownHistory
+        };
+        localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(snapshot));
+      } catch {
+        // Ignore storage quota issues in private browsing
+      }
+    }
 
-      const cardHtml = `
-        <div class="kb-item" style="margin-bottom:8px;">
-          <div class="kb-item-head">
-            <span>Drill-Down: ${escapeHtml(questionText)}</span>
-            <span style="font-size:11px; color:var(--muted); font-weight:400;">${escapeHtml(drillResult.module || "")}</span>
+    function restoreSessionState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SESSION_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved?.inputs) {
+          if (els.modeSelect) els.modeSelect.value = saved.inputs.mode || "auto";
+          if (els.cutoverTrackSelect) els.cutoverTrackSelect.value = saved.inputs.cutoverTrack || "auto";
+          if (els.landscapeSelect) els.landscapeSelect.value = saved.inputs.landscape || "";
+          if (els.moduleInput) els.moduleInput.value = saved.inputs.module || "";
+          if (els.sourceHintSelect) els.sourceHintSelect.value = saved.inputs.sourceHint || "Direct Synthesis (No External Docs Needed)";
+          if (els.promptInput) els.promptInput.value = saved.inputs.prompt || "";
+        }
+        if (Array.isArray(saved?.drillDownHistory) && saved.drillDownHistory.length) {
+          drillDownHistory = saved.drillDownHistory;
+          renderDrillDownHistory();
+        }
+        if (saved?.latestStructuredResult) {
+          gateStatuses = saved.gateStatuses || {};
+          renderResult(saved.latestStructuredResult, saved.latestContext || null, true);
+          els.statusNote.textContent = "Restored active session from local browser storage.";
+        }
+      } catch {
+        // Ignore malformed saved session
+      }
+    }
+
+    function renderDrillDownHistory() {
+      if (!els.leftDrillPanel || !els.leftDrillContent) return;
+      if (!drillDownHistory.length) {
+        els.leftDrillContent.innerHTML = "";
+        els.leftDrillPanel.style.display = "none";
+        return;
+      }
+
+      els.leftDrillContent.innerHTML = drillDownHistory.map(entry => {
+        const topItems = (entry.sections || [])
+          .slice(0, 2)
+          .map(sec => {
+            const bullets = (sec.items || [])
+              .slice(0, 3)
+              .map(it => `<li>${escapeHtml(it)}</li>`)
+              .join("");
+            return `<div style="margin-bottom:8px;"><strong style="font-size:12px; color:#93c5fd;">${escapeHtml(sec.heading)}</strong><ul style="margin:4px 0 0; padding-left:16px;">${bullets}</ul></div>`;
+          })
+          .join("");
+
+        return `
+          <div class="kb-item" style="margin-bottom:8px;">
+            <div class="kb-item-head">
+              <span>Drill-Down: ${escapeHtml(entry.questionText)}</span>
+              <span style="font-size:11px; color:var(--muted); font-weight:400;">${escapeHtml(entry.module || "")}</span>
+            </div>
+            ${topItems}
           </div>
-          ${topItems}
-        </div>
-      `;
+        `;
+      }).join("");
 
-      els.leftDrillContent.insertAdjacentHTML("afterbegin", cardHtml);
       els.leftDrillPanel.style.display = "block";
     }
 
+    function renderLeftDrillDown(drillResult, questionText) {
+      if (!drillResult) return;
+      drillDownHistory.unshift({
+        questionText,
+        module: drillResult.module || "",
+        title: drillResult.title || "",
+        sections: drillResult.sections || []
+      });
+      renderDrillDownHistory();
+      persistSessionState();
+    }
+
     els.clearLeftDrillBtn?.addEventListener("click", () => {
-      if (els.leftDrillContent) els.leftDrillContent.innerHTML = "";
-      if (els.leftDrillPanel) els.leftDrillPanel.style.display = "none";
+      drillDownHistory = [];
+      renderDrillDownHistory();
+      persistSessionState();
     });
 
-    function renderResult(result, ctxInfo = null) {
+    function renderResult(result, ctxInfo = null, preserveGates = false) {
       latestStructuredResult = result;
       if (ctxInfo) latestContext = ctxInfo;
+      if (!preserveGates) {
+        gateStatuses = {};
+      }
 
       els.detectedModeBadge.textContent = formatModeBadgeLabel(result.mode);
       updateTrackBadge(result);
 
-      const sectionsHtml = result.sections.map(sec => `
-        <div class="section-box">
-          <h3>${escapeHtml(sec.heading)}</h3>
-          <ul>
-            ${(sec.items || []).map(item => `<li>${escapeHtml(item)}</li>`).join("")}
-          </ul>
-        </div>
-      `).join("");
+      const sectionsHtml = result.sections.map((sec, sIdx) => {
+        const itemsHtml = (sec.items || []).map((item, iIdx) => {
+          const isGate = /^Gate\s+\d+\s+\[/i.test(String(item).trim());
+          if (!isGate) {
+            return `<li>${escapeHtml(item)}</li>`;
+          }
+          const gateKey = `${sIdx}_${iIdx}`;
+          const st = gateStatuses[gateKey] || "pending";
+          const cls = st === "passed" ? "gate-item gate-passed" : st === "blocked" ? "gate-item gate-blocked" : "gate-item";
+          const statusLabel = st === "passed" ? "DONE / PASSED" : st === "blocked" ? "BLOCKED" : "PENDING";
+          return `
+            <li class="${cls}" data-gate-key="${gateKey}">
+              <div class="gate-controls">
+                <span class="gate-status-pill">${statusLabel}</span>
+                <div class="gate-btn-group">
+                  <button type="button" class="gate-mini-btn" data-set-gate="${gateKey}" data-state="passed">Pass</button>
+                  <button type="button" class="gate-mini-btn" data-set-gate="${gateKey}" data-state="blocked">Block</button>
+                  <button type="button" class="gate-mini-btn" data-set-gate="${gateKey}" data-state="pending">Reset</button>
+                </div>
+              </div>
+              <div>${escapeHtml(item)}</div>
+            </li>
+          `;
+        }).join("");
+
+        return `
+          <div class="section-box">
+            <h3>${escapeHtml(sec.heading)}</h3>
+            <ul>${itemsHtml}</ul>
+          </div>
+        `;
+      }).join("");
 
       const driftHtml = result.hasDriftWarning
         ? `<span class="warn-badge">Landscape Unverified</span>`
@@ -2033,7 +2270,59 @@ RULES:
 
       els.saveKbBtn.disabled = false;
       els.copyClosureBtn.disabled = false;
+      if (els.copyFullHandoffBtn) els.copyFullHandoffBtn.disabled = false;
       els.followupBar.style.display = "flex";
+      persistSessionState();
+    }
+
+    els.outputContainer?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-set-gate]");
+      if (!btn || !latestStructuredResult) return;
+      const gateKey = btn.getAttribute("data-set-gate");
+      const nextState = btn.getAttribute("data-state");
+      gateStatuses[gateKey] = nextState;
+      renderResult(latestStructuredResult, latestContext, true);
+    });
+
+    function buildFullHandoffPacket() {
+      if (!latestStructuredResult) return "";
+      const lines = [
+        `=== SAP CONSULTANT CO-PILOT HANDOFF ===`,
+        `Title: ${latestStructuredResult.title}`,
+        `Module: ${latestStructuredResult.module}`,
+        `Landscape: ${latestStructuredResult.landscape}`,
+        ``
+      ];
+
+      (latestStructuredResult.sections || []).forEach((sec, sIdx) => {
+        lines.push(`## ${sec.heading}`);
+        (sec.items || []).forEach((it, iIdx) => {
+          const isGate = /^Gate\s+\d+\s+\[/i.test(String(it).trim());
+          if (isGate) {
+            const st = (gateStatuses[`${sIdx}_${iIdx}`] || "pending").toUpperCase();
+            lines.push(`- [${st}] ${it}`);
+          } else {
+            lines.push(`- ${it}`);
+          }
+        });
+        lines.push(``);
+      });
+
+      if (drillDownHistory.length) {
+        lines.push(`## Drill-Down Notes`);
+        drillDownHistory.forEach(d => {
+          lines.push(`- Question: ${d.questionText}`);
+          (d.sections || []).slice(0, 2).forEach(sec => {
+            (sec.items || []).slice(0, 2).forEach(it => lines.push(`  * ${it}`));
+          });
+        });
+        lines.push(``);
+      }
+
+      lines.push(`## Closure & Handoff Summary`);
+      lines.push(latestStructuredResult.closure || "");
+      return lines.join("
+");
     }
 
     function getKbItems() {
@@ -2069,12 +2358,56 @@ RULES:
         <div class="kb-item">
           <div class="kb-item-head">
             <span>${escapeHtml(it.title)} (${escapeHtml(it.module)})</span>
-            <span style="font-size:11px; color:var(--muted); font-weight:400;">${escapeHtml(it.savedAt || "")}</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:11px; color:var(--muted); font-weight:400;">${escapeHtml(it.savedAt || "")}</span>
+              <button type="button" class="danger-ghost" data-delete-kb="${it.id}" style="padding:3px 7px; font-size:11px;">Delete</button>
+            </div>
           </div>
           <div class="closure-box">${escapeHtml(it.closure)}</div>
         </div>
       `).join("");
     }
+
+    els.kbList?.addEventListener("click", (e) => {
+      const delBtn = e.target.closest("[data-delete-kb]");
+      if (!delBtn) return;
+      const targetId = Number(delBtn.getAttribute("data-delete-kb"));
+      const updated = getKbItems().filter(item => item.id !== targetId);
+      saveKbItems(updated);
+      renderKbList(els.kbSearch.value);
+    });
+
+    els.resetSessionBtn?.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_SESSION_KEY);
+      latestStructuredResult = null;
+      latestContext = null;
+      gateStatuses = {};
+      drillDownHistory = [];
+      if (els.modeSelect) els.modeSelect.value = "auto";
+      if (els.cutoverTrackSelect) els.cutoverTrackSelect.value = "auto";
+      if (els.landscapeSelect) els.landscapeSelect.value = "";
+      if (els.moduleInput) els.moduleInput.value = "";
+      if (els.sourceHintSelect) els.sourceHintSelect.value = "Direct Synthesis (No External Docs Needed)";
+      if (els.promptInput) els.promptInput.value = "";
+      if (els.detectedModeBadge) els.detectedModeBadge.textContent = "Mode: Auto";
+      if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
+      renderDrillDownHistory();
+      els.outputContainer.innerHTML = `
+        <div class="section-box">
+          <h3>Gate-Driven Execution &amp; Cutover Synthesis</h3>
+          <p>Session cleared. Enter any SAP task, configuration need, pre-migration step, incident, conversion rollback, or Greenfield/Brownfield cutover scope on the left.</p>
+        </div>
+      `;
+      els.saveKbBtn.disabled = true;
+      els.copyClosureBtn.disabled = true;
+      if (els.copyFullHandoffBtn) els.copyFullHandoffBtn.disabled = true;
+      els.followupBar.style.display = "none";
+      els.statusNote.textContent = "Started clean session.";
+    });
+
+    [els.modeSelect, els.cutoverTrackSelect, els.landscapeSelect, els.moduleInput, els.sourceHintSelect, els.promptInput].forEach(el => {
+      el?.addEventListener("change", persistSessionState);
+    });
 
     els.runBtn?.addEventListener("click", async () => {
       const rawText = els.promptInput.value.trim();
@@ -2090,7 +2423,7 @@ RULES:
       const sourceHint = els.sourceHintSelect.value;
 
       els.runBtn.disabled = true;
-      els.statusNote.textContent = "Synthesizing guidance...";
+      els.statusNote.textContent = "Synthesizing gate-driven guidance...";
 
       try {
         const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, null, cutoverTrack);
@@ -2103,7 +2436,7 @@ RULES:
         } else {
           const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
           renderResult(simResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
-          els.statusNote.textContent = "Synthesized via built-in Intent × Object engine (add a Gemini API key in top-right for live AI).";
+          els.statusNote.textContent = "Synthesized via built-in Gate-Driven Intent × Object engine.";
         }
       } catch (err) {
         const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
@@ -2127,7 +2460,8 @@ RULES:
         rawText: els.promptInput.value.trim()
       };
 
-      const combinedText = `${base.rawText}\nFollow-up detail needed: ${q}`;
+      const combinedText = `${base.rawText}
+Follow-up detail needed: ${q}`;
       els.followupBtn.disabled = true;
       els.statusNote.textContent = "Expanding step details...";
 
@@ -2147,12 +2481,14 @@ RULES:
           }
           renderLeftDrillDown(liveDrill, q);
           latestContext = { ...base, rawText: combinedText };
+          persistSessionState();
           els.statusNote.textContent = "Expanded step details in left Drill-Down panel via Gemini API.";
         } else {
           const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack);
           simDrill.title = `${latestStructuredResult.title} — Drill-Down: ${q.slice(0, 48)}`;
           renderLeftDrillDown(simDrill, q);
           latestContext = { ...base, rawText: combinedText };
+          persistSessionState();
           els.statusNote.textContent = "Expanded drill-down in left panel via built-in Intent × Object engine.";
         }
         els.followupInput.value = "";
@@ -2173,6 +2509,7 @@ RULES:
       els.detectedModeBadge.textContent = "Mode: Process Guide";
       if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
       els.statusNote.textContent = "Loaded Sample 1 (Process). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
     });
 
     els.sampleIncidentBtn?.addEventListener("click", () => {
@@ -2180,11 +2517,13 @@ RULES:
       els.moduleInput.value = "MM-IV / FI";
       els.sourceHintSelect.value = "Direct Synthesis (No External Docs Needed)";
       els.promptInput.value =
-        "Invoice blocked for price/quantity variance after partial goods receipt.\n" +
+        "Invoice blocked for price/quantity variance after partial goods receipt.
+" +
         "Need root-cause resolution, tolerance/PO/GR checks, and safe ticket closure steps.";
       els.detectedModeBadge.textContent = "Mode: Incident Triage";
       if (els.detectedTrackBadge) els.detectedTrackBadge.style.display = "none";
       els.statusNote.textContent = "Loaded Sample 2 (Incident). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
     });
 
     els.sampleGreenfieldBtn?.addEventListener("click", () => {
@@ -2200,6 +2539,7 @@ RULES:
         els.detectedTrackBadge.textContent = "Track: Greenfield";
       }
       els.statusNote.textContent = "Loaded Sample 3a (Greenfield Cutover). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
     });
 
     els.sampleBrownfieldBtn?.addEventListener("click", () => {
@@ -2215,6 +2555,7 @@ RULES:
         els.detectedTrackBadge.textContent = "Track: Brownfield";
       }
       els.statusNote.textContent = "Loaded Sample 3b (Brownfield Conversion). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
     });
 
     els.saveKbBtn?.addEventListener("click", () => {
@@ -2240,6 +2581,17 @@ RULES:
         els.statusNote.textContent = "Ticket / cutover handoff summary copied to clipboard.";
       } catch {
         els.statusNote.textContent = "Select and copy the closure text manually.";
+      }
+    });
+
+    els.copyFullHandoffBtn?.addEventListener("click", async () => {
+      const packet = buildFullHandoffPacket();
+      if (!packet) return;
+      try {
+        await navigator.clipboard.writeText(packet);
+        els.statusNote.textContent = "Full handoff packet (gates, statuses, risks, rollback & drill-downs) copied to clipboard.";
+      } catch {
+        els.statusNote.textContent = "Unable to access clipboard automatically.";
       }
     });
 
@@ -2273,6 +2625,7 @@ RULES:
     });
 
     saveKbItems(getKbItems());
+    restoreSessionState();
   </script>
 </body>
 </html>
