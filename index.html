@@ -2121,8 +2121,7 @@ RULES:
       if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
         });
       }
 
