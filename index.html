@@ -1862,11 +1862,10 @@ RULES:
             }
           ];
 
-      if (kbMatches.length) {
+    if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
-+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
         });
       }
 
@@ -1892,8 +1891,9 @@ RULES:
           track === "brownfield"
             ? "Gate Status: Gates 1–5 (Pre-Conversion Readiness -> SUM Conversion -> Post-Conversion Migration -> Cross-Module Reconciliation -> PM Sign-Off) defined."
             : "Gate Status: Gates 1–5 (Cut-Off Freeze -> Master Data Pilot -> Sequenced Loads -> Cross-Module Tie-Out -> PM Sign-Off) defined."
-        ].join("
-")
+        ].join("\n")
+      };
+    }
       };
     }    function buildIncidentGateSections(ctx, obj, primaryFix, secondaryNote, diagnosticItems) {
       const mod = ctx.effectiveModule || "SAP";
