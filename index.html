@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%233b82f6'/></svg>" />
   <title>SAP Consultant Co-Pilot — Gate-Driven Triage, Process & Cutover Guide</title>
   <style>
-  :root {
+    :root {
       --bg: #0b1020;
       --panel: #121a30;
       --panel-2: #18223d;
@@ -712,6 +713,7 @@
         <button type="button" class="pill" id="sampleIncidentBtn">Sample 2: MM/FI Invoice Block (Incident)</button>
         <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield E2E ERP Cutover</button>
         <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield ECC 6.0 &rarr; S/4HANA Cutover</button>
+        <button type="button" class="pill" id="sampleSpddMockBtn">Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</button>
       </div>
 
       <div class="row">
@@ -952,6 +954,7 @@
         <button type="button" class="guide-tab" data-guide-tab="modes">2. Workflow Mode &amp; Cutover Track</button>
         <button type="button" class="guide-tab" data-guide-tab="scope">3. Landscape &amp; Module</button>
         <button type="button" class="guide-tab" data-guide-tab="synthesis">4. Synthesis Mode &amp; Drill-Down</button>
+        <button type="button" class="guide-tab" data-guide-tab="spddmock">5. SPDD/SPAU &amp; 72h Mock Sandbox</button>
       </div>
 
       <!-- TAB 1: OVERVIEW & SAMPLES -->
@@ -1154,6 +1157,138 @@
           <li><strong>Update Gates &amp; Export:</strong> Mark gates <strong>Pass</strong>, <strong>Block</strong>, or <strong>Reset</strong> as you go, then use <strong>Copy Closure</strong> for quick ticket/status updates or <strong>Copy Full Handoff</strong> to share gates, statuses, drill-down notes, and closure details with your team or PM.</li>
         </ul>
       </div>
+
+      <!-- TAB 5: FIRST-TIMER SPDD/SPAU & BASIS MOCK SANDBOX PLAYBOOK -->
+      <div class="guide-section" id="guide-tab-spddmock">
+        <div class="guide-callout">
+          <strong>Plain-English Guide for First-Timer Developers, Basis, Consultants &amp; PMs:</strong> During an ECC 6.0 &rarr; S/4HANA conversion, SAP upgrades standard objects and flags anywhere your company previously customized or modified SAP. Knowing <em>when</em> to run <code>SPDD</code> vs. <code>SPAU</code>—and rehearsing in a PROD-cloned Sandbox across 2–3 mock conversions—is how teams safely hit a hard <strong>72-hour production freeze window</strong>.
+        </div>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:10px 0 6px;">1. First-Timer Developer Walkthrough: SPDD vs. SPAU</h3>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Phase / T-Code</th>
+              <th>What It Covers (Plain English)</th>
+              <th>When You Run It in SUM</th>
+              <th>First-Timer Step-by-Step Rules</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>SPDD</strong><br/><em>(Data Dictionary / DDIC Adjustments)</em></td>
+              <td>Database tables, append structures, data elements, and domains (for example, custom Z-fields added to <code>MARA</code>, <code>BKPF</code>, <code>BSEG</code>, or <code>KNA1</code>).</td>
+              <td><strong>DURING SUM Downtime</strong> (SUM pauses and prompts Basis/Developers before activating database tables).</td>
+              <td>
+                1. Log into client <code>000</code> (with developer key &amp; DDIC permissions).<br/>
+                2. Review modified/deleted SAP standard tables &amp; structures.<br/>
+                3. <strong>Preserve custom Z-appends/fields</strong> so data is not lost; reset obsolete SAP modifications to original where safe.<br/>
+                4. Save all decisions into a dedicated <strong>SPDD Transport</strong> and mark SPDD complete so SUM can resume.
+              </td>
+            </tr>
+            <tr>
+              <td><strong>SPAU</strong><br/><em>(Repository &amp; Code Adjustments)</em></td>
+              <td>ABAP programs/reports, classes, function modules, screens (dynpros), GUI menus/statuses, messages, and SAPscript/SmartForms.</td>
+              <td><strong>AFTER SUM Downtime</strong> (within the 14-day grace window, ideally finished during cutover/mock before business testing).</td>
+              <td>
+                1. Run <code>SPAU</code> in client <code>000</code> and review traffic-light categories (<em>With Modification Assistant</em>, <em>Without Modification Assistant</em>, <em>Translation/Notes</em>).<br/>
+                2. Compare old vs. new SAP code in Split-Screen Editor: choose <strong>Reset to Original</strong> if SAP now provides the feature natively, or <strong>Adopt Modification</strong> if still required.<br/>
+                3. Re-run <strong>ATC</strong> (ABAP Test Cockpit) and unit tests, then capture in a <strong>SPAU Transport</strong> for automatic inclusion in subsequent mock/PRD runs.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">2. Basis &amp; Team Playbook: PROD Sandbox &amp; 2–3 Mock Conversions (72-Hour Freeze Target)</h3>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Rehearsal Stage</th>
+              <th>Who Does What (Basis, Developers, Functional, PM)</th>
+              <th>Target Outcome Toward the 72-Hour Freeze Window</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sandbox Provisioning (PROD Clone)</strong></td>
+              <td><strong>Basis:</strong> Builds an isolated Sandbox by restoring a full copy of Production (ECC 6.0) with realistic data volume, sizes HANA memory/disk, and isolates RFCs/interfaces so Sandbox cannot talk to live external systems.</td>
+              <td>Creates a safe, realistic dress-rehearsal environment where SUM, <code>SPDD</code>/<code>SPAU</code>, and finance/logistics migration run against real PROD data sizes.</td>
+            </tr>
+            <tr>
+              <td><strong>Mock Conversion 1 (Discovery &amp; Transport Capture)</strong></td>
+              <td><strong>Basis + Developers + Functional:</strong> Runs first full SUM conversion on the PROD Sandbox, resolves <code>/SDF/RC_START_CHECK</code> &amp; <code>FINS_MIG_STATUS</code> data errors, and captures the master <strong>SPDD &amp; SPAU Transports</strong>.</td>
+              <td>Expect Mock 1 to take longer than 72 hours. Focus is uncovering every data anomaly, custom code blocker, and recording baseline phase durations.</td>
+            </tr>
+            <tr>
+              <td><strong>Mock Conversion 2 (Transport Injection &amp; Bottleneck Tuning)</strong></td>
+              <td><strong>Basis + Developers + Functional:</strong> Refreshes Sandbox, feeds the captured SPDD/SPAU transports directly into SUM (eliminating manual rework), tunes SUM parallel processes (R3trans/TABIM/uptime), and validates cross-module reconciliation.</td>
+              <td>Cuts downtime sharply—proving automated SPDD/SPAU transport injection and data pre-cleansing bring total cutover close to or under 72 hours.</td>
+            </tr>
+            <tr>
+              <td><strong>Mock Conversion 3 (Dress Rehearsal &amp; 72h Sign-Off)</strong></td>
+              <td><strong>Entire Project Team + PM:</strong> Executes end-to-end timed dress rehearsal (freeze &rarr; SUM &rarr; post-conversion &rarr; reconciliation &rarr; smoke test) with an hourly runbook and go/no-go rollback checkpoint.</td>
+              <td>Proves the entire cutover completes comfortably inside the <strong>72-hour freeze window</strong> (with rollback contingency buffer) before PM &amp; CAB approve Production cutover.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">3. Basis Go-Live Transport Management (Pre vs. Post-Conversion) &amp; Retrofits</h3>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Basis Area</th>
+              <th>What Must Be Delineated &amp; Controlled</th>
+              <th>Why It Is Critical for Go-Live</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Pre-Conversion Transports</strong><br/><em>(ECC 6.0 Safe)</em></td>
+              <td>Transports created/validated on ECC 6.0 before SUM begins; must be released, imported, and verified in the target prior to starting SUM downtime.</td>
+              <td>Prevents unimported pre-SUM changes from going missing or colliding with SUM shadow/table conversion phases.</td>
+            </tr>
+            <tr>
+              <td><strong>Post-Conversion Transports</strong><br/><em>(S/4HANA Ready)</em></td>
+              <td>Transports containing S/4HANA-specific config, <code>SPDD</code>/<code>SPAU</code> adjustments, or post-conversion fixes; strictly held out of pre-SUM/SUM import queues until post-conversion gates pass.</td>
+              <td>Importing S/4HANA-targeted or unadjusted transports at the wrong stage can break SUM or overwrite post-conversion objects.</td>
+            </tr>
+            <tr>
+              <td><strong>Go-Live Freeze &amp; Retrofits</strong></td>
+              <td>At Go-Live freeze, lock transport releases, verify <code>STMS</code>/<code>tp</code> queues, and execute retrofits across maintenance/retrofit tracks and mock/Go-Live cycles in controlled order.</td>
+              <td>Ensures retrofitted fixes are never lost, double-imported, or applied out of sequence during the 72-hour Go-Live window.</td>
+            </tr>
+          </tbody>
+        </table>
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">4. Practical Guardrails: Clients, 72h Timing, Reconciliation &amp; Gotchas</h3>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Practical Area</th>
+              <th>Clear Rule to Follow</th>
+              <th>Why Experienced Teams Write It Down Explicitly</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Client <code>000</code> vs. Working Client &amp; N-1 Retrofits</strong></td>
+              <td>Run SUM, <code>SPDD</code>/<code>SPAU</code>, and simplification/readiness checks in client <code>000</code>; run business checks, periods, and reconciliations in the working client. Sequence N-1/maintenance retrofits cleanly across tracks.</td>
+              <td>Prevents confusion over where changes happen, stops N-1 fixes from getting lost or double-applied, and avoids assuming a transport is "pre-conversion" just by date.</td>
+            </tr>
+            <tr>
+              <td><strong>72-Hour Timing &amp; Full Cutover Scope</strong></td>
+              <td>Budget actual elapsed hours across <em>every</em> step—not just SUM downtime—including <code>SPDD</code>, <code>SPAU</code>, <code>SGEN</code>, <code>FINS_MIG_STATUS</code>, and reconciliation, with an explicit Go/No-Go rollback checkpoint inside the 72 hours.</td>
+              <td>A plan that only times SUM downtime often overruns the 72-hour freeze once post-SUM migration, transport imports, and balance tie-outs are included.</td>
+            </tr>
+            <tr>
+              <td><strong>Cross-Module Cut-Off, Reconciliation &amp; Gotchas</strong></td>
+              <td>Lock exact cut-off timestamps, agree on reconciliation tolerance rules (zero vs. approved rounding/timing differences) with named FI &amp; Logistics owners, and verify <code>OB52</code>/<code>MMPV</code>, <code>FBN1</code>/<code>SNRO</code>/<code>MMNR</code>, and job/interface locks (no rogue auto-starts).</td>
+              <td>Prevents last-minute finger-pointing over variances, accidental backward number-range resets, or interfaces/jobs firing before cutover is complete.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top:8px;">
+          <button type="button" class="guide-try-btn" data-guide-load="sampleSpddMockBtn">Load First-Timer SPDD/SPAU &amp; 72h Mock Sample Into App</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1178,7 +1313,7 @@ Consultants rely on you to walk them step-by-step through solving incidents, exe
 RULES:
 1. Synthesize a complete, self-contained resolution, pre-migration walkthrough, process guide, rollback plan, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
 2. Structure execution around explicit Gates with clear Done-when and Blocked-if criteria.
-3. For cutover planning requests, make End-to-End ERP Cross-Module Dependency Sequencing central (Tech/Basis & Org/Periods -> Master Data & BP/CVI -> Logistics Cut-Off & Open POs/SOs/Stock/Work Orders -> Subledger & Financial Balances -> Interfaces & PM Sign-Off). Distinguish Greenfield (new implementation with legacy cut-off, sequenced cross-module loads, and operational + financial tie-outs) from Brownfield (ECC 6.0 to S/4HANA conversion with full pre-conversion readiness—Maintenance Planner, Simplification Item Check /SDF/RC_START_CHECK, ATC custom code, CVI BP sync, FI-AA/GL/ML consistency checks, SUM conversion sequence, SPDD/SPAU, FINS_MIG_STATUS, and post-conversion checks).
+3. For cutover planning requests, make End-to-End ERP Cross-Module Dependency Sequencing central (Tech/Basis & Org/Periods -> Master Data & BP/CVI -> Logistics Cut-Off & Open POs/SOs/Stock/Work Orders -> Subledger & Financial Balances -> Interfaces & PM Sign-Off). Distinguish Greenfield (new implementation with legacy cut-off, sequenced cross-module loads, and operational + financial tie-outs) from Brownfield (ECC 6.0 to S/4HANA conversion with Basis PROD-cloned Sandbox provisioning, 2–3 timed Mock Conversions to fit within a hard freeze window such as 72 hours with explicit hour-by-hour checkpoints and post-SUM SGEN/FINS_MIG_STATUS/reconciliation runtime, explicit client guidance (client 000 for SUM/SPDD/SPAU/readiness checks vs. application/working client for business/period/master/reconciliation checks), strict Basis transport governance delineating Pre-Conversion transports vs. Post-Conversion transports, Go-Live transport freeze & STMS/tp/SE09/SE10 queue verification with clear release/hold authority, retrofits across N-1/maintenance and cutover tracks with conflict/ordering rules, cross-module cut-off timestamps, reconciliation tolerance rules & named owners, operational gotchas around OB52/MMPV/FBN1/SNRO/MMNR and auto-restarting jobs/interfaces, Maintenance Planner, /SDF/RC_START_CHECK, ATC custom code, first-timer developer SPDD DDIC vs. SPAU Repository walkthrough & transport capture, CVI BP sync, FI-AA/GL/ML consistency checks, SUM conversion sequence, FINS_MIG_STATUS, and post-conversion checks).
 4. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
 5. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
 6. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary with Scope, Key Risk, Rollback/Re-Enable path, and Gate Status.`;
@@ -1202,6 +1337,7 @@ RULES:
       sampleIncidentBtn: document.getElementById("sampleIncidentBtn"),
       sampleGreenfieldBtn: document.getElementById("sampleGreenfieldBtn"),
       sampleBrownfieldBtn: document.getElementById("sampleBrownfieldBtn"),
+      sampleSpddMockBtn: document.getElementById("sampleSpddMockBtn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
       exportExcelBtn: document.getElementById("exportExcelBtn"),
       exportPdfBtn: document.getElementById("exportPdfBtn"),
@@ -1597,6 +1733,75 @@ RULES:
     };
 
     const ACTION_INTENTS = [
+      {
+        id: "SPDD_SPAU_DEVELOPER",
+        label: "First-Timer Developer SPDD & SPAU Conversion Walkthrough",
+        keywords: [
+          "spdd", "spau", "first-timer", "first timer", "developer", "ddic",
+          "modification assistant", "reset to original", "adopt modification", "custom code adjustment"
+        ],
+        applies: (obj, ctx) => ({
+          title: `First-Timer Developer Guide: SPDD & SPAU Adjustments (${ctx.effectiveModule})`,
+          approach: `Execute DDIC adjustments in SPDD during the SUM downtime prompt (preserving custom Z-appends on standard tables) and Repository/ABAP adjustments in SPAU immediately after SUM completes, capturing both in reusable transports so Mock 2, Mock 3, and Production run automatically without manual rework.`,
+          steps: [
+            "1. Pre-Conversion ATC & Simplification Prep (Before SUM): Run ABAP Test Cockpit (ATC) with the S/4HANA simplification database and review /SDF/RC_START_CHECK custom code findings so developers know which Z-objects or modifications are obsolete before downtime begins.",
+            "2. SPDD During SUM Downtime (Data Dictionary / DDIC): When SUM pauses at the SPDD phase, log into client 000 with developer authorization, inspect modified tables/append structures/data elements, preserve custom Z-fields so data is retained, save into a single SPDD Transport, and confirm completion so SUM resumes.",
+            "3. SPAU After SUM Downtime (ABAP Code, Screens & Forms): Immediately after SUM finishes (within the 14-day modification window), run SPAU in client 000, compare old vs. new SAP code in the Split-Screen Editor, choose 'Reset to Original' wherever SAP standard now covers the requirement or 'Adopt Modification' where needed, and save into a SPAU Transport.",
+            "4. Post-SPAU ATC Re-Check, Unit Test & Transport Reuse: Re-run ATC and syntax/unit checks on adjusted objects, release the SPDD/SPAU transports, and hand them to Basis so SUM injects them automatically during Mock 2, Mock 3, and the 72-hour Production freeze window."
+          ],
+          risks: [
+            "Never skip SPDD when SUM prompts during downtime—dropping or mis-adjusting custom table appends can cause permanent field/data loss during table conversion.",
+            "Do not blindly click 'Adopt Modification' on every SPAU item; adopting obsolete ECC modifications often re-introduces syntax errors or conflicts with S/4HANA simplified tables."
+          ],
+          rollback: "Revert individual SPAU changes via 'Reset to Original' in client 000 prior to transport release, or restore the pre-conversion Sandbox/ECC 6.0 snapshot."
+        })
+      },
+      {
+        id: "SANDBOX_MOCK_CONVERSION",
+        label: "Basis Sandbox Provisioning & Multi-Mock 72-Hour Freeze Rehearsal",
+        keywords: [
+          "sandbox", "mock conversion", "mock 1", "mock 2", "mock 3", "72 hours", "72-hour", "72h",
+          "freeze window", "downtime optimization", "dress rehearsal", "prod copy"
+        ],
+        applies: (obj, ctx) => ({
+          title: `Basis & Team Playbook: PROD Sandbox & 2–3 Mock Conversions (72-Hour Freeze Target)`,
+          approach: `Provision a Production-cloned Sandbox (isolated from live interfaces) and run 2 to 3 timed Mock Conversions—capturing SPDD/SPAU transports and data fixes in Mock 1, injecting transports and tuning SUM parallelism in Mock 2, and validating an end-to-end timed dress rehearsal in Mock 3 so total cutover fits safely inside the 72-hour freeze window.`,
+          steps: [
+            "1. Provision Production-Cloned Sandbox (Basis): Restore a full backup of Production ECC 6.0 onto appropriately sized HANA hardware, disable/isolate all outbound RFCs, IDocs, emails, and batch jobs, and verify realistic PROD data volume so timings reflect reality.",
+            "2. Execute Mock Conversion 1 (Discovery & SPDD/SPAU Capture): Run full SUM conversion end-to-end with Basis, developers, and functional leads; log every /SDF/RC_START_CHECK, FINS_MIG_STATUS, and custom code issue, capture the master SPDD & SPAU transports, and record actual phase-by-phase elapsed hours.",
+            "3. Execute Mock Conversion 2 (Transport Injection & Downtime Tuning): Refresh the Sandbox, inject the captured SPDD/SPAU transports into SUM (eliminating manual developer downtime pauses), tune R3trans/TABIM/SUM parallel processes and archive/cleanse large tables, and measure downtime reduction toward the 72-hour target.",
+            "4. Execute Mock Conversion 3 (Timed Dress Rehearsal & 72h Go/No-Go): Run a full timed rehearsal (freeze -> SUM -> post-conversion -> cross-module reconciliation -> smoke test) against a minute-by-minute cutover schedule, verifying completion well within 72 hours with an explicit rollback decision checkpoint for PM sign-off."
+          ],
+          risks: [
+            "Never treat a small DEV/QA conversion as proof of Production runtime—only a PROD-cloned Sandbox with full data volume reveals true table-conversion and ACDOCA migration bottlenecks.",
+            "Leaving outbound RFCs, background jobs, or printer/email queues active after restoring a PROD clone to Sandbox can send duplicate business documents to external vendors/customers."
+          ],
+          rollback: "Restore Sandbox from its pre-mock snapshot between Mock 1, Mock 2, and Mock 3; enforce a hard go/no-go rollback checkpoint inside the 72-hour PROD window."
+        })
+      },
+      {
+        id: "BASIS_TRANSPORT_RETROFIT",
+        label: "Basis Transport Delineation (Pre vs. Post-Conversion), Go-Live Freeze & Retrofits",
+        keywords: [
+          "transport", "transports", "retrofit", "retrofits", "pre-conversion transport",
+          "post-conversion transport", "stms", "tp", "transport freeze", "go live", "go-live"
+        ],
+        applies: (obj, ctx) => ({
+          title: `Basis Go-Live Transport & Retrofit Playbook (${ctx.effectiveModule})`,
+          approach: `Strictly delineate Pre-Conversion transports (ECC 6.0 compatible, released & imported before SUM starts) from Post-Conversion transports (S/4HANA compatible, held until SUM/SPDD/SPAU gates allow), enforce a clean STMS/tp transport freeze at Go-Live, and execute controlled retrofits so no changes are lost or misapplied across mock runs and Production.`,
+          steps: [
+            "1. Delineate Pre-Conversion vs. Post-Conversion Transports (Explicit Client & Release Rules): Tag transports in STMS/change logs as Pre-Conversion (ECC 6.0 safe, released & imported before SUM starts) vs. Post-Conversion (S/4HANA config/code/SPDD/SPAU/migration transports, held until post-SUM/SPAU gates). Remember client 000 governs SUM/SPDD/SPAU/readiness checks while the working/application client governs business data, OB52/MMPV periods, and reconciliation—never assume a transport is pre-conversion solely by creation date.",
+            "2. Enforce Go-Live Transport Freeze, SE09/SE10 & STMS/tp Queue Check: At the Go-Live freeze cutoff, name the Basis/Release lead who enforces the freeze, clear/hold unapproved or unreleased SE09/SE10 tasks, confirm all approved Pre-Conversion transports are imported in STMS/tp queues before SUM starts, and verify no Post-Conversion transports sit ready to accidentally import during SUM/SPDD.",
+            "3. Execute Retrofits Across N-1 / Maintenance & Mock/Go-Live Tracks: Route emergency/maintenance fixes through a clear retrofit rule—either absorbed into DEV/SPDD/SPAU before SUM or queued strictly for post-conversion—in exact order (N-1/Maintenance -> DEV/QA -> Sandbox Mocks -> PRD) so fixes are never lost, duplicated, or applied out of sequence.",
+            "4. Post-Conversion Transport Release, Gotcha Checks & Go-Live Sign-Off: Once SUM completes, SPDD (during downtime) and SPAU (post-SUM) are finished, SGEN and FINS_MIG_STATUS/reconciliation pass, and OB52/MMPV periods & FBN1/SNRO/MMNR number ranges are verified (without auto-restarting rogue jobs/interfaces), release/import Post-Conversion transports and record PM sign-off."
+          ],
+          risks: [
+            "Mixing Pre-Conversion (ECC 6.0) and Post-Conversion (S/4HANA) transport queues can cause failed imports, DDIC/activation errors, or corrupted S/4HANA objects during the 72-hour freeze window.",
+            "Uncontrolled or out-of-order retrofits can overwrite critical conversion fixes or re-introduce obsolete ECC code/customizing."
+          ],
+          rollback: "Hold/back out unimported Post-Conversion transports from the target buffer, re-import verified Pre-Conversion transports or restore the pre-conversion ECC 6.0 backup if Go-Live aborts."
+        })
+      },
       {
         id: "SIMPLIFICATION_ITEM",
         label: "S/4HANA Simplification Item Resolution",
@@ -2086,23 +2291,35 @@ RULES:
               items: depChain.waves
             },
             {
-              heading: "Pre-Conversion Activities (ECC 6.0 to S/4HANA Readiness & Preparation)",
+              heading: "Pre-Conversion Activities (Sandbox Mocks, Developer Prep & Functional Readiness)",
               items: [
-                "1. System & Add-On Readiness (Maintenance Planner & SI-Checks): Generate Maintenance Planner stack XML, verify add-on/business-function compatibility, and run /SDF/RC_START_CHECK in client 000 to clear all return-code 7 conversion blockers.",
-                "2. Custom Code & Modification Remediation (ATC / SPDD / SPAU): Run ABAP Test Cockpit (ATC) with S/4HANA simplification database, remediate custom Z-code/table references, and prepare SPDD/SPAU transport lists.",
-                "3. Customer-Vendor Integration (CVI / Business Partner Synchronization): Synchronize all ECC customers, vendors, and contact persons to Business Partners (MDS_LOAD_COCKPIT / CVI_COCKPIT) with zero unresolved mapping/number-range errors.",
-                "4. Finance, Asset Accounting & Material Ledger Pre-Checks: Run FI-GL/FI-AA consistency checks (RASFIN_MIGR_PRECHECK), close prior fiscal years in FI-AA, verify Material Ledger (ML) activation prerequisites, and archive/cleanse obsolete transactional data.",
-                "5. Cutover Freeze & ECC 6.0 Backup Verification: Freeze transports, lock user dialogs, drain IDoc/qRFC/batch queues (SM58/SMQ1/SMQ2/SM37), record number ranges (FBN1/SNRO/MMNR), and verify the full pre-conversion ECC 6.0 database backup."
+                "1. Basis PROD Sandbox & 2–3 Mock Conversions (72-Hour Freeze Rehearsal): Basis builds an isolated PROD-cloned Sandbox and executes 2–3 timed Mock Conversions—discovering blockers and capturing SPDD/SPAU transports in Mock 1, injecting transports & tuning SUM parallelism in Mock 2, and proving end-to-end completion inside the 72-hour freeze window in Mock 3 with explicit hour-by-hour checkpoints (including post-SUM SGEN, FINS_MIG_STATUS & reconciliation).",
+                "2. System, Add-On & Simplification Readiness (Maintenance Planner & /SDF/RC_START_CHECK): Generate Maintenance Planner stack XML, verify add-on compatibility, and run /SDF/RC_START_CHECK in client 000 to clear all return-code 7 conversion blockers.",
+                "3. Developer Custom Code & First-Timer SPDD/SPAU Preparation: Run ABAP Test Cockpit (ATC) against the S/4HANA simplification database, remediate custom Z-code, and stage captured SPDD (DDIC tables/appends, executed during SUM downtime in client 000) & SPAU (ABAP code/screens/forms, executed post-SUM in client 000) transports from Mock 1 for automatic SUM injection.",
+                "4. Customer-Vendor Integration (CVI / Business Partner Synchronization): Synchronize all ECC customers, vendors, and contact persons to Business Partners (MDS_LOAD_COCKPIT / CVI_COCKPIT) in the working client with zero unresolved mapping/number-range errors.",
+                "5. Finance, Asset Accounting & Material Ledger Pre-Checks: Run FI-GL/FI-AA consistency checks (RASFIN_MIGR_PRECHECK), close prior fiscal years in FI-AA, verify Material Ledger (ML) activation prerequisites, define exact cut-off timestamps & reconciliation tolerance rules (zero vs. approved rounding/timing differences) with named FI/CO and Logistics owners, and archive/cleanse obsolete transactional data.",
+                "6. Go-Live Transport Freeze, Delineation & ECC 6.0 Backup: Name the freeze/release owner, enforce transport freeze with clear Pre-Conversion (ECC 6.0 safe, imported pre-SUM) vs. Post-Conversion (S/4HANA ready, held for post-SUM) separation, resolve/release SE09/SE10 tasks, complete N-1/maintenance retrofits in sequence, lock user/service dialogs, drain IDoc/qRFC/batch queues (SM58/SMQ1/SMQ2/SM37) so nothing auto-starts prematurely, record number ranges (FBN1/SNRO/MMNR) & open periods (OB52/MMPV), and verify the full pre-conversion ECC 6.0 database backup."
+              ]
+            },
+            {
+              heading: "First-Timer Developer & Basis Technical Playbook (SPDD, SPAU & 72-Hour Freeze Confidence)",
+              items: [
+                "Developer SPDD (During SUM Downtime — Data Dictionary, Client 000): Log into client 000 when SUM pauses for SPDD; review modified tables, append structures, and data elements; preserve custom Z-fields so data is not lost; save in the SPDD Transport; and confirm completion so SUM resumes.",
+                "Developer SPAU (Post-SUM — ABAP Code, Screens & Forms, Client 000): Immediately after SUM completes (not during SUM downtime), open SPAU in client 000; use Split-Screen Compare to choose 'Reset to Original' (where SAP standard now covers the need) or 'Adopt Modification'; re-run ATC/unit tests; and capture in the SPAU Transport.",
+                "Basis Transport Delineation (Pre-Conversion vs. Post-Conversion), Release Authority & Go-Live Freeze: Strictly separate Pre-Conversion transports (ECC 6.0 compatible, imported before SUM starts) from Post-Conversion transports (S/4HANA compatible, held until post-SUM/SPAU gates); assign explicit freeze/release authority, check SE09/SE10 tasks, and verify STMS/tp queues are clean before SUM begins (never treating creation date alone as proof of conversion readiness).",
+                "Basis Retrofits & Multi-Track / N-1 Sync: Define how N-1/maintenance changes are handled (absorbed pre-SUM/into SPDD/SPAU or queued post-conversion) and execute retrofits in strict sequence across maintenance/retrofit tracks, Mock 1–3, and Go-Live so fixes are never lost, duplicated, or overwritten.",
+                "Basis Sandbox & 2–3 Mock Rehearsal Loop: Clone PROD to an isolated Sandbox (RFCs/jobs/emails/interfaces disabled), run Mock 1 to capture SPDD/SPAU transports and data fixes, run Mock 2 with transport injection + SUM parallel tuning, and run Mock 3 as a timed dress rehearsal proving a safe buffer inside the 72-hour freeze window.",
+                "PM & Team 72-Hour Freeze-Window & Gotcha Governance: Track actual elapsed hours per mock run across every stage—Uptime Prep, SUM Downtime, SPDD/SPAU, SGEN, FINS_MIG_STATUS, Cross-Module Tie-Out & Re-Enablement—enforce an explicit hour-by-hour Go/No-Go rollback checkpoint inside the 72-hour window, and guard against OB52/MMPV period drift, FBN1/SNRO/MMNR number-range collisions, and jobs/interfaces auto-starting after restart."
               ]
             },
             ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel, depChain),
             {
-              heading: "Post-Conversion Activities (Technical, Functional & Cross-Module Verification)",
+              heading: "Post-Conversion Activities (Technical, Developer SPAU, Functional & Cross-Module Verification)",
               items: [
-                "1. Technical Post-Processing & SPAU: Complete SPAU repository adjustments, regenerate CDS views/loads (SGEN), verify RFC connections, and validate system health.",
+                "1. Technical Post-Processing & Developer SPAU Completion: Developers complete SPAU repository adjustments in client 000 ('Reset to Original' vs. 'Adopt Modification') and re-run ATC; Basis completes SGEN load generation, RFC checks, system health verification, and post-SUM Post-Conversion transport imports once gates allow.",
                 "2. Finance & Logistics Data Migration Completion (FINS_MIG_STATUS): Execute and monitor S/4HANA data migration activities (ACDOCA universal journal, Asset Accounting, Material Ledger), resolving or validly accepting errors and resetting/repeating in sequence.",
-                "3. Cross-Module Reconciliation & Period Opening: Open OB52 & MMPV posting periods, reconcile MM inventory valuation, open POs/SOs/production orders, FI-AP/AR/AA subledgers, and ACDOCA balances against pre-conversion ECC 6.0 baselines.",
-                "4. Interface Re-Enablement, Batch Jobs & Hypercare Handover: Re-enable BTP/CPI/IDoc interfaces, release scheduled background jobs in cross-module dependency sequence, and transition open items to Hypercare."
+                "3. Cross-Module Reconciliation, Number Ranges & Period Opening: Open OB52 & MMPV posting periods, verify FBN1/SNRO/MMNR number ranges without rolling counters backward, and reconcile MM inventory valuation, open POs/SOs/production orders, FI-AP/AR/AA subledgers, and ACDOCA balances against pre-conversion ECC 6.0 baselines using agreed reconciliation tolerance rules & named owners.",
+                "4. Interface Re-Enablement, Batch Jobs & Hypercare Handover: Re-enable BTP/CPI/IDoc interfaces and release scheduled background jobs in cross-module dependency sequence (confirming no unintended auto-started jobs/interfaces ran during cutover), verify total elapsed time fits inside the 72-hour freeze window, and transition open items to Hypercare."
               ]
             }
           ]
@@ -2180,6 +2397,270 @@ RULES:
           items: diagnosticItems
         }
       ];
+    }
+
+    const ADDITIVE_CONTROL_MIGRATION_INTENT = {
+      id: "ADDITIVE_CONTROL_MIGRATION",
+      label: "Pre-Migration Control Toggle & Re-Enablement",
+      keywords: ["deactivate", "deactive", "disable", "suppress", "bypass", "commitment", "workflow"],
+      applies: (obj, ctx) => {
+        const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
+        const sproPath = obj?.spro || `SPRO -> ${ctx.effectiveModule} Customizing (${subject})`;
+        return {
+          title: `Pre-Migration Control Toggle: ${subject} (${ctx.effectiveModule})`,
+          approach: `Temporarily adjust ${subject} via ${sproPath} in a controlled customizing transport, run a pilot migration load in QA, and mandate re-enablement immediately after cutover loads reconcile.`,
+          steps: [
+            `1. Record Baseline Settings: Document current active configuration values under ${sproPath} before making any change.`,
+            "2. Apply Temporary Pre-Migration Setting in QA: Maintain the temporary deactivation/bypass in a tracked customizing transport and verify on 1 pilot record/batch in QA.",
+            "3. Execute Cutover Migration Loads: Run the opening-balance or transactional migration batch while the temporary setting is active.",
+            "4. Re-Enable Controls & Reconcile: Restore original production control settings via revert transport, confirm normal validation/workflow behavior, and reconcile migrated balances."
+          ],
+          risks: [
+            "Never leave deactivated workflows, commitment checks, or validation rules turned off once migration loads finish.",
+            "Test the exact re-enablement transport in QA before executing in production."
+          ],
+          rollback: `Import the pre-recorded baseline customizing transport under ${sproPath} to restore original controls.`
+        };
+      }
+    };
+
+    function buildDynamicConfigProcess(ctx, subject, sproPath) {
+      return {
+        title: `Pre-Migration & Cutover Control Walkthrough: ${subject} (${ctx.effectiveModule})`,
+        approach: `Execute "${subject}" via ${sproPath} in QA first under a tracked customizing transport, pilot-test the migration posting, and re-enable production controls immediately after balance tie-out.`,
+        steps: [
+          `1. Define Org Scope & Freeze Baseline: Confirm target company codes/FM areas/ledgers and capture pre-change screenshots/values under ${sproPath}.`,
+          `2. Verify Prerequisites & Posting Periods: Confirm open OB52 / MMPV periods, number ranges, and master prerequisites in QA.`,
+          `3. Apply Change in QA Under Transport: Maintain "${subject}" in ${sproPath} using a tracked customizing transport.`,
+          "4. Run QA Pilot & Test Re-Enablement: Post a pilot migration entry in QA, verify expected behavior, and test restoring the original setting.",
+          "5. Re-Enable Production Controls & Sign Off: Restore production controls after migration, verify reconciliation tie-out, and log sign-off."
+        ],
+        risks: [
+          "Leaving temporary pre-migration bypasses active exposes live operations to unvalidated postings.",
+          "Always verify transport sequence so the re-enablement transport cannot be overwritten."
+        ],
+        rollback: `Import revert transport restoring original values in ${sproPath}.`
+      };
+    }
+
+    function findMatchingKbNotes(effectiveModule, rawText) {
+      const modLower = (effectiveModule || "").toLowerCase();
+      const terms = rawText.toLowerCase().split(/\W+/).filter(w => w.length >= 4).slice(0, 6);
+
+      return getKbItems()
+        .filter(it => {
+          const hay = `${it.title || ""} ${it.module || ""} ${it.closure || ""}`.toLowerCase();
+          const modMatch = modLower && hay.includes(modLower);
+          const termMatch = terms.some(t => hay.includes(t));
+          return modMatch || termMatch;
+        })
+        .slice(0, 2);
+    }
+
+    function resolveAdditiveOverride(ctx) {
+      const hasToggleVerb = /\b(deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable)\b/i.test(ctx.lower);
+      const hasControlOrMigration = /\b(workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data)\b/i.test(ctx.lower);
+
+      if (!hasToggleVerb || !hasControlOrMigration) {
+        return null;
+      }
+
+      const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
+      const modUpper = (ctx.effectiveModule || "SAP").toUpperCase();
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${modUpper} ${ctx.rawText}`);
+
+      const sproPath = isFm
+        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
+        : `SPRO -> ${modUpper} Customizing (${subject})`;
+
+      return {
+        obj: {
+          label: subject,
+          modules: [modUpper],
+          keywords: [],
+          tcodeMap: {},
+          spro: sproPath,
+          s4App: ctx.isS4 ? `S/4HANA Fiori / Customizing for ${modUpper} (${subject})` : ""
+        },
+        intent: ADDITIVE_CONTROL_MIGRATION_INTENT,
+        isStaticDomain: false
+      };
+    }
+
+    function resolveIntentAndObject(ctx) {
+      const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
+
+      const override = resolveAdditiveOverride(ctx);
+      if (override) return override;
+
+      let bestObj = null;
+      let bestObjScore = 0;
+      for (const obj of Object.values(OBJECT_DOMAINS)) {
+        let score = 0;
+        for (const kw of obj.keywords) {
+          if (lower.includes(kw)) score += 10 + kw.length;
+        }
+        if (score > 0 && obj.modules.includes(modUpper)) {
+          score += 6;
+        }
+        if (score > bestObjScore) {
+          bestObjScore = score;
+          bestObj = obj;
+        }
+      }
+
+      let bestIntent = null;
+      let bestIntentScore = 0;
+      for (const intent of ACTION_INTENTS) {
+        let score = 0;
+        for (const kw of intent.keywords) {
+          if (lower.includes(kw)) score += 10 + kw.length;
+        }
+        if (score > bestIntentScore) {
+          bestIntentScore = score;
+          bestIntent = intent;
+        }
+      }
+
+      if (!bestIntent && mode === "process") {
+        if (/\btransfer\b/.test(lower) && /\b(fi|gl|general ledger)\b/.test(lower)) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "TRANSFER_SUBLEDGER_TO_GL");
+        } else if (lower.includes("clear") || lower.includes("settle")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
+        } else if (lower.includes("reverse") || lower.includes("cancel")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "REVERSE_RESET");
+        } else if (lower.includes("check") || lower.includes("display") || lower.includes("view") || lower.includes("balance") || lower.includes("line item")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "INQUIRY_REPORT");
+        } else if (lower.includes("configure") || lower.includes("define ") || lower.includes("customizing") || lower.includes("spro")) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "CONFIG_IMG");
+        } else if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
+        } else if (bestObj) {
+          bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
+        }
+      }
+
+      const resolvedObj = bestObjScore > 0
+        ? bestObj
+        : buildDynamicObject(inferDynamicTopic(rawText, effectiveModule), effectiveModule, bestIntent?.id, isS4);
+
+      return { obj: resolvedObj, intent: bestIntent, isStaticDomain: bestObjScore > 0 };
+    }
+
+    function isRollbackOrRestoreRequest(lower) {
+      return / (rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback) /i.test(lower);
+    }
+
+    function buildRollbackWalkthrough(ctx) {
+      const mod = ctx.effectiveModule || "SAP";
+      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
+
+      const gatedRecoverySteps = attachExecutionGates([
+        `Restore pre-conversion ECC 6.0 database/system backup for "${subject}" (not an in-app reversal of S/4HANA migration tables), confirm backup timestamp, and keep postings and RFC/interface queues frozen across connected systems during recovery.`,
+        "Verify number-range intervals (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward over already-issued numbers—and confirm OBBO / OB52 posting periods.",
+        `Confirm ECC 6.0 startup, background jobs (SM37), and interface/IDoc queues (SM58 / BD87 / queues) with Basis, and reconcile ${mod} subledger-to-GL balances against the pre-cutover baseline.`,
+        "Record restore point, verified checks, any post-backup catch-up items, and PM sign-off before resuming live business operations."
+      ], "rollback");
+
+      return {
+        mode: "process",
+        title: `Rollback & ECC 6.0 Recovery Runbook: ${subject} (${mod})`,
+        module: mod,
+        landscape: ctx.landscape || "ECC 6.0 / S/4HANA Conversion Boundary (confirm target system state)",
+        hasDriftWarning: !ctx.landscape,
+        sections: [
+          {
+            heading: "Rollback Strategy (S/4HANA Conversion to ECC 6.0)",
+            items: [
+              `Treat S/4HANA-to-ECC 6.0 rollback as a controlled database/system restore to the pre-conversion ECC 6.0 backup point for "${subject}"—not an in-app reversal of converted tables.`,
+              "Confirm exact backup timestamp, freeze active interfaces/IDocs/jobs across connected systems during restore, and capture any post-backup changes needed for re-entry."
+            ]
+          },
+          {
+            heading: "Document Number Management & Cross-System Safety",
+            items: [
+              "Stop postings and interface traffic across S/4HANA, ECC 6.0, and connected feeds during cutover/rollback so number ranges are not consumed on an unverified or rolled-back state.",
+              "After restoring ECC 6.0, verify number ranges (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward to reuse already-issued document numbers."
+            ]
+          },
+          {
+            heading: "Gated ECC 6.0 Recovery & Verification Sequence (Gates 1–4)",
+            items: gatedRecoverySteps
+          },
+          {
+            heading: "Rollback Guardrails",
+            items: [
+              "Do not attempt to manually reverse S/4HANA migration tables in place when a full backup restore is the defined rollback path.",
+              "Do not reset number range intervals backward if duplicate document numbers could collide with historical or external records."
+            ]
+          }
+        ],
+        closure: [
+          `Scope: ${subject} (${mod})`,
+          "Key Risk: Number-range collision or un-frozen cross-system interfaces corrupting restored ECC 6.0 state.",
+          "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, lock interfaces/IDocs during cutover, verify FBN1/SNRO number ranges & OB52 periods, and reconcile subledger-to-GL balances.",
+          "Gate Status: Gates 1–4 defined for PM cutover / contingency review."
+        ].join("\n")
+      };
+    }
+
+    function isPreMigrationRequest(lower) {
+      return / (pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment) /i.test(lower);
+    }
+
+    function buildPreMigrationWalkthrough(ctx) {
+      const mod = ctx.effectiveModule || "SAP";
+      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
+      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
+      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
+
+      const sproPath = isFm
+        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
+        : isFica
+          ? `SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable (${subject})`
+          : `SPRO -> ${mod} Customizing (${subject})`;
+
+      const dynProc = buildDynamicConfigProcess(ctx, subject, sproPath);
+      const gatedSteps = attachExecutionGates(dynProc.steps, "pre-migration");
+
+      return {
+        mode: "process",
+        title: dynProc.title,
+        module: mod,
+        landscape: ctx.landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying changes)",
+        hasDriftWarning: !ctx.landscape,
+        sections: [
+          {
+            heading: "Pre-Migration Objective & Control Scope",
+            items: [dynProc.approach]
+          },
+          {
+            heading: "Navigation & System Entry Points",
+            items: [
+              `IMG / Customizing Path: ${sproPath}`,
+              ctx.isS4 ? `S/4HANA Reference: Verify Fiori / IMG customizing & migration cockpit prerequisites for ${mod}` : "GUI / IMG Reference: Verify transaction, IMG node, and transport rules in QA"
+            ]
+          },
+          {
+            heading: "Gated Pre-Migration Execution & Verification (Gates 1–5)",
+            items: gatedSteps
+          },
+          {
+            heading: "Gate Exit Criteria & Guardrails",
+            items: [
+              ...dynProc.risks,
+              "Gate Exit Rule: Do not advance past QA pilot or close cutover until scope/transports are verified, pilot results match expectations, temporary bypasses/deactivations are reverted/re-enabled, and balances/counts tie out."
+            ]
+          }
+        ],
+        closure: [
+          `Scope: ${subject} (${mod})`,
+          `Approach: ${dynProc.approach}`,
+          `Key Risk: ${dynProc.risks[0]}`,
+          `Rollback / Re-Enable: ${dynProc.rollback}`,
+          "Gate Status: Gates 1–5 defined with QA pilot, control re-enablement, and reconciliation exit checks."
+        ].join("\n")
+      };
     }
 
     function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrackPref = "auto") {
@@ -2948,6 +3429,22 @@ Follow-up detail needed: ${q}`;
         els.detectedTrackBadge.textContent = "Track: Brownfield";
       }
       els.statusNote.textContent = "Loaded Sample 3b (Brownfield ECC 6.0 -> S/4HANA Cutover). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
+    });
+
+    els.sampleSpddMockBtn?.addEventListener("click", () => {
+      els.modeSelect.value = "cutover";
+      els.cutoverTrackSelect.value = "brownfield";
+      els.landscapeSelect.value = "SAP ECC 6.0";
+      els.moduleInput.value = "BASIS, ABAP, MDG, FI-GL, CO, FI-AA, MM, SD";
+      els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
+      els.promptInput.value = "First-timer developer SPDD and SPAU walkthrough plus Basis Sandbox provisioning and 2 to 3 mock conversions of PROD so our Brownfield ECC 6.0 to S/4HANA conversion succeeds comfortably within a 72-hour freeze window.";
+      els.detectedModeBadge.textContent = "Mode: Cutover Plan";
+      if (els.detectedTrackBadge) {
+        els.detectedTrackBadge.style.display = "inline-block";
+        els.detectedTrackBadge.textContent = "Track: Brownfield";
+      }
+      els.statusNote.textContent = "Loaded Sample 3c (First-Timer SPDD/SPAU & 72h Mock Conversion). Click Generate Co-Pilot Guidance to run.";
       persistSessionState();
     });
 
