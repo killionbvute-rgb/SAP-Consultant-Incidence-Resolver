@@ -630,8 +630,8 @@
       <div class="samples">
         <button type="button" class="pill" id="sampleAssetsBtn">Sample 1: 1,000 Similar Assets (Process)</button>
         <button type="button" class="pill" id="sampleIncidentBtn">Sample 2: MM/FI Invoice Block (Incident)</button>
-        <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield Cutover (TB &amp; Open Items)</button>
-        <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield Conversion (ECC to S/4HANA)</button>
+        <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield E2E ERP Cutover</button>
+        <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield ECC 6.0 &rarr; S/4HANA Cutover</button>
       </div>
 
       <div class="row">
@@ -706,6 +706,8 @@
         <span>2. Guided Co-Pilot Output</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="success" id="saveKbBtn" disabled>Save to KB</button>
+          <button type="button" id="exportExcelBtn" disabled title="Export Cutover, Pre-Conversion & Post-Conversion Activities to Excel (.xls)">Export Excel</button>
+          <button type="button" id="exportPdfBtn" disabled title="Export Cutover, Pre-Conversion & Post-Conversion Activities to formatted PDF">Export PDF</button>
           <button type="button" id="copyClosureBtn" disabled>Copy Closure</button>
           <button type="button" id="copyFullHandoffBtn" disabled title="Copy full structured packet including gates, risks, rollback & drill-downs">Copy Full Handoff</button>
         </div>
@@ -1007,7 +1009,7 @@ Consultants rely on you to walk them step-by-step through solving incidents, exe
 RULES:
 1. Synthesize a complete, self-contained resolution, pre-migration walkthrough, process guide, rollback plan, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
 2. Structure execution around explicit Gates with clear Done-when and Blocked-if criteria.
-3. For cutover planning requests, distinguish Greenfield (new implementation with migration tools, legacy cut-off, Trial Balance / TB & open-item reconciliations) from Brownfield (system conversion such as ECC 6.0 to S/4HANA with readiness/simplification checks, SUM conversion sequence, custom code/modification checks, rollback/number-range governance, and post-conversion balance/process checks).
+3. For cutover planning requests, make End-to-End ERP Cross-Module Dependency Sequencing central (Tech/Basis & Org/Periods -> Master Data & BP/CVI -> Logistics Cut-Off & Open POs/SOs/Stock/Work Orders -> Subledger & Financial Balances -> Interfaces & PM Sign-Off). Distinguish Greenfield (new implementation with legacy cut-off, sequenced cross-module loads, and operational + financial tie-outs) from Brownfield (ECC 6.0 to S/4HANA conversion with full pre-conversion readiness—Maintenance Planner, Simplification Item Check /SDF/RC_START_CHECK, ATC custom code, CVI BP sync, FI-AA/GL/ML consistency checks, SUM conversion sequence, SPDD/SPAU, FINS_MIG_STATUS, and post-conversion checks).
 4. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
 5. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
 6. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary with Scope, Key Risk, Rollback/Re-Enable path, and Gate Status.`;
@@ -1032,6 +1034,8 @@ RULES:
       sampleGreenfieldBtn: document.getElementById("sampleGreenfieldBtn"),
       sampleBrownfieldBtn: document.getElementById("sampleBrownfieldBtn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
+      exportExcelBtn: document.getElementById("exportExcelBtn"),
+      exportPdfBtn: document.getElementById("exportPdfBtn"),
       copyClosureBtn: document.getElementById("copyClosureBtn"),
       copyFullHandoffBtn: document.getElementById("copyFullHandoffBtn"),
       outputContainer: document.getElementById("outputContainer"),
@@ -1125,11 +1129,81 @@ RULES:
       return { uniqueCodes, primarySymptom, hasVariance, hasCommunityConflict };
     }
 
+    const ERP_MODULE_CATALOG = [
+      { code: "BASIS", label: "Basis / Tech & Transport", seq: 1, domain: "tech" },
+      { code: "MDG", label: "Master Data / BP & CVI", seq: 2, domain: "master" },
+      { code: "FI-GL", label: "General Ledger (FI-GL)", seq: 3, domain: "finance" },
+      { code: "CO", label: "Controlling & Material Ledger (CO/ML)", seq: 3, domain: "finance" },
+      { code: "FI-AA", label: "Asset Accounting (FI-AA)", seq: 4, domain: "finance" },
+      { code: "FI-AP", label: "Accounts Payable (FI-AP)", seq: 4, domain: "finance" },
+      { code: "FI-AR", label: "Accounts Receivable (FI-AR)", seq: 4, domain: "finance" },
+      { code: "FI-CA", label: "Contract Accounting (FI-CA)", seq: 4, domain: "finance" },
+      { code: "FI-FM", label: "Funds Management (FI-FM)", seq: 4, domain: "finance" },
+      { code: "FI", label: "Financial Accounting (FI)", seq: 4, domain: "finance" },
+      { code: "MM", label: "Materials Management & Inventory (MM)", seq: 5, domain: "logistics" },
+      { code: "MM-IV", label: "Logistics Invoice Verification (MM-IV)", seq: 5, domain: "logistics" },
+      { code: "EWM", label: "Extended Warehouse Management (EWM)", seq: 6, domain: "logistics" },
+      { code: "PP", label: "Production Planning & Execution (PP)", seq: 6, domain: "logistics" },
+      { code: "QM", label: "Quality Management (QM)", seq: 6, domain: "logistics" },
+      { code: "PM", label: "Plant Maintenance / EAM (PM/EAM)", seq: 6, domain: "logistics" },
+      { code: "EAM", label: "Enterprise Asset Management (EAM)", seq: 6, domain: "logistics" },
+      { code: "SD", label: "Sales & Distribution (SD)", seq: 7, domain: "logistics" },
+      { code: "TM", label: "Transportation Management (TM)", seq: 7, domain: "logistics" },
+      { code: "BTP", label: "Integration / Interfaces (BTP/CPI/IDoc)", seq: 8, domain: "tech" }
+    ];
+
     function extractScopeModules(rawText, effectiveModule) {
-      const knownMods = ["FI-GL", "FI-AP", "FI-AR", "FI-AA", "FI-CA", "FI-FM", "MM-IV", "MM", "SD", "CO", "FI"];
       const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
-      const found = knownMods.filter(m => new RegExp(`\\b${m.replace("-", "\\-")}\\b`).test(upper));
-      return found.length ? [...new Set(found)] : [effectiveModule || "SAP"];
+      const isFullErp = /\b(END[-\s]?TO[-\s]?END|E2E|FULL\s+ERP|ALL\s+MODULES|ENTIRE\s+ERP|CORE\s+ERP)\b/.test(upper);
+      const found = ERP_MODULE_CATALOG
+        .filter(m => new RegExp(`\\b${m.code.replace("-", "\\-")}\\b`).test(upper))
+        .map(m => m.code);
+
+      if (isFullErp) {
+        const coreE2E = ["BASIS", "MDG", "FI-GL", "CO", "FI-AA", "FI-AP", "FI-AR", "MM", "PP", "SD", "BTP"];
+        return [...new Set([...found, ...coreE2E])];
+      }
+
+      if (found.length) {
+        return [...new Set(found)];
+      }
+
+      const fallback = (effectiveModule || "").trim();
+      if (!fallback || fallback === "SAP ERP / S/4HANA") {
+        return ["FI-GL", "CO", "MM", "SD", "PP"];
+      }
+      return [fallback];
+    }
+
+    function buildCrossModuleDependencyChain(scopeModules, track) {
+      const upperSet = new Set(scopeModules.map(m => m.toUpperCase()));
+      const hasFinance = [...upperSet].some(m => m.startsWith("FI") || m === "CO" || m === "SAP ERP / S/4HANA");
+      const hasLogistics = [...upperSet].some(m => ["MM", "MM-IV", "SD", "PP", "EWM", "TM", "PM", "EAM", "QM"].includes(m));
+      const isBrownfield = track === "brownfield";
+
+      const wave1 = isBrownfield
+        ? "Wave 1 [Tech, Basis & Readiness Lock]: Freeze transports & batch jobs (SM37), drain interface/IDoc queues (SM58/BD87), verify pre-conversion ECC 6.0 backup, and confirm /SDF/RC_START_CHECK & ATC/CVI readiness."
+        : "Wave 1 [Org, Calendar & Control Foundation]: Lock target config/transports, verify fiscal year & OBBO/OB52 posting periods + MMPV material periods, validate number ranges (FBN1/SNRO/MMNR), and apply temporary pre-migration toggles.";
+      const wave2 = isBrownfield
+        ? "Wave 2 [Master Data, BP/CVI & Simplification Alignment]: Confirm Customer-Vendor Integration (CVI) Business Partner sync, Material Ledger (ML) & Asset Accounting (FI-AA) pre-conversion consistency, and master data integrity before SUM downtime."
+        : "Wave 2 [Master Data & Organizational Dependency Loads]: Load master data in strict parent-child order — Chart of Accounts/Cost & Profit Centers -> Business Partners (Customers/Vendors) -> Material Masters (MM01) & BOMs/Routings/Work Centers -> Fixed Asset Masters (AS01).";
+      const wave3 = hasLogistics
+        ? (isBrownfield
+            ? "Wave 3 [Logistics Cut-Off & Open Operational Documents (MM/SD/PP/EWM)]: Freeze goods movements, open POs, open sales orders/deliveries, production/maintenance orders, and warehouse tasks; capture physical/book stock and WIP baselines prior to conversion."
+            : "Wave 3 [Logistics Cut-Off & Open Operational Balances (MM/SD/PP/EWM)]: Cut off legacy procurement, production, warehouse, and order-to-cash transactions; load initial inventory balances (561/migration object), open POs, open SOs/deliveries, and open production/maintenance orders.")
+        : "Wave 3 [Subledger & Operational Cut-Off]: Freeze upstream operational feeds and lock open subledger items at cut-off timestamp.";
+      const wave4 = hasFinance
+        ? (isBrownfield
+            ? "Wave 4 [SUM Conversion, Finance Migration & Cross-Module Tie-Out]: Execute SUM conversion + SPDD/SPAU, run FINS_MIG_STATUS / ACDOCA & Asset/ML data migration steps, and reconcile FI-GL/ACDOCA, FI-AP/AR/AA subledgers, and MM inventory valuation against pre-conversion ECC 6.0 baselines."
+            : "Wave 4 [Financial Cutover & Cross-Module Reconciliation (FI/CO/Subledgers)]: Load open AP/AR items, asset values, and Trial Balance (TB); reconcile MM stock value to FI-GL inventory accounts, subledgers (AP/AR/AA) to GL control accounts, and re-enable temporary migration bypasses.")
+        : "Wave 4 [Cross-Module Operational Reconciliation]: Reconcile migrated open orders, stock quantities, and master counts across modules against legacy cut-off extracts.";
+      const wave5 = "Wave 5 [Interfaces, Batch Schedules & Go-Live Sign-Off]: Re-connect BTP/CPI/IDoc interfaces, release scheduled background jobs in dependency sequence, confirm rollback/re-entry criteria, and obtain PM & Workstream Lead sign-off.";
+
+      return {
+        hasFinance,
+        hasLogistics,
+        waves: [wave1, wave2, wave3, wave4, wave5]
+      };
     }
 
     const OBJECT_DOMAINS = {
@@ -1639,41 +1713,41 @@ RULES:
       const specsByType = {
         rollback: [
           { label: "Gate 1 [Restore & Freeze]", done: "Pre-conversion ECC 6.0 backup restored and interfaces/jobs locked", blocked: "Backup timestamp unverified or live traffic still posting" },
-          { label: "Gate 2 [Number Ranges & Periods]", done: "FBN1/SNRO intervals & OB52 periods verified without backward counter reset", blocked: "Duplicate number collision risk or wrong period open" },
-          { label: "Gate 3 [System & Balance Check]", done: "SM37/SM58 clean and subledger/GL balances tie to pre-cutover baseline", blocked: "Failed queues/jobs or unexplained balance variance" },
+          { label: "Gate 2 [Number Ranges & Periods]", done: "FBN1/SNRO/MMNR intervals & OB52/MMPV periods verified without backward counter reset", blocked: "Duplicate number collision risk or wrong period open" },
+          { label: "Gate 3 [System & Cross-Module Check]", done: "SM37/SM58 clean and logistics/subledger/GL balances tie to pre-cutover baseline", blocked: "Failed queues/jobs or unexplained operational/financial variance" },
           { label: "Gate 4 [PM & Re-Entry Sign-Off]", done: "Restore evidence, catch-up log & PM sign-off recorded", blocked: "Open exceptions lack owner or PM approval" }
         ],
         greenfield: [
-          { label: "Gate 1 [Scope & Cut-Off]", done: "Legacy frozen, TB/open-item cut-off extracted, OB52 & control toggles ready", blocked: "Legacy postings still active or cut-off extract untied" },
-          { label: "Gate 2 [Cleansing & Pilot]", done: "Mapping validated & QA pilot migration load passed cleanly", blocked: "Mandatory fields, number ranges, or validation rules fail" },
-          { label: "Gate 3 [Cutover Load]", done: "Master, open items & TB loaded in dependency order with batch logs", blocked: "Rejected load records unresolved or out-of-sequence load" },
-          { label: "Gate 4 [TB & Subledger Tie-Out]", done: "TB & subledger-to-GL balances reconcile to legacy cut-off & bypasses re-enabled", blocked: "Variance between TB/subledger/GL or temporary bypass still active" },
-          { label: "Gate 5 [Rollback & PM Sign-Off]", done: "Reversal/reset readiness (FB08/FBRA) & PM go-live sign-off documented", blocked: "Deferred items or rollback owners unassigned" }
+          { label: "Gate 1 [Cut-Off & Dependency Freeze]", done: "Legacy frozen, OB52/MMPV & number ranges set, cross-module cut-off extracts baselined", blocked: "Legacy transactions still posting or cut-off extracts untied" },
+          { label: "Gate 2 [Master Data & Pilot Sequence]", done: "Org/CoA -> BP -> Material/BOM/Asset master dependencies & QA pilot loads passed", blocked: "Parent-child master dependency errors or pilot validation failures" },
+          { label: "Gate 3 [Sequenced Operational & Financial Load]", done: "Inventory/open POs/SOs/WOs loaded first, followed by open AP/AR/AA & TB in dependency order", blocked: "Out-of-sequence loads or unresolved rejected migration records" },
+          { label: "Gate 4 [Cross-Module Tie-Out & Re-Enable]", done: "MM stock value ties to FI-GL, subledgers/TB & open orders reconcile, and bypasses re-enabled", blocked: "Cross-module stock/GL/order variance or temporary bypass still active" },
+          { label: "Gate 5 [Interfaces, Rollback & PM Sign-Off]", done: "Interfaces/jobs released in order, reversal/reset readiness verified & PM sign-off logged", blocked: "Blocked queues, unassigned rollback owners, or missing PM sign-off" }
         ],
         brownfield: [
-          { label: "Gate 1 [Readiness & Backup]", done: "/SDF/RC_START_CHECK blockers cleared, ATC/SPDD/SPAU scoped & ECC 6.0 backup verified", blocked: "Return code 7 blockers open or no verified ECC rollback snapshot" },
-          { label: "Gate 2 [SUM Conversion]", done: "SUM technical/data conversion & SPDD/SPAU adjustments completed", blocked: "Conversion phase halted or dictionary/custom code errors open" },
-          { label: "Gate 3 [Migration Monitor & Data]", done: "FINS_MIG_STATUS/cockpit steps completed & OB52 periods verified", blocked: "Unaccepted migration errors or un-reset failed steps remain" },
-          { label: "Gate 4 [Balance & Rollback Check]", done: "Subledger-to-ACDOCA/GL balances tie out, FBN1/SNRO safe & ECC rollback ready", blocked: "Subledger/GL variance or unverified number-range intervals" },
-          { label: "Gate 5 [PM Cutover Sign-Off]", done: "Gate status, exceptions & rollback/re-entry criteria signed off by PM", blocked: "Critical exceptions unresolved without PM sign-off" }
+          { label: "Gate 1 [Pre-Conversion Readiness & Backup]", done: "Maintenance Planner, /SDF/RC_START_CHECK, ATC, CVI BP sync, FI-AA/ML checks & ECC 6.0 backup verified", blocked: "Return code 7 blockers open, incomplete CVI/ML prep, or no verified ECC backup" },
+          { label: "Gate 2 [Downtime Freeze & SUM Conversion]", done: "Users/interfaces/jobs frozen, SUM technical & data conversion executed, and SPDD/SPAU completed", blocked: "Conversion phase halted or dictionary/custom code errors unresolved" },
+          { label: "Gate 3 [Post-Conversion Migration & Finance/Logistics Activation]", done: "FINS_MIG_STATUS/ACDOCA, Material Ledger, FI-AA & OB52/MMPV periods activated and verified", blocked: "Unaccepted migration errors or un-reset failed migration steps remain" },
+          { label: "Gate 4 [Cross-Module Reconciliation & Rollback Gate]", done: "MM stock, open POs/SOs/WOs, subledgers & ACDOCA tie to ECC 6.0 baseline; FBN1/SNRO safe", blocked: "Logistics/subledger/ACDOCA variance or number-range conflict detected" },
+          { label: "Gate 5 [Interfaces, Batch Release & PM Sign-Off]", done: "Interfaces/jobs re-enabled in dependency sequence, exceptions logged & PM go-live sign-off recorded", blocked: "Critical exceptions unresolved without PM & Workstream Lead sign-off" }
         ],
         incident: [
-          { label: "Gate 1 [Triage & Scope]", done: "Exact symptom, error codes, company code/doc & OB52 period isolated", blocked: "Symptom or affected object/period still ambiguous" },
+          { label: "Gate 1 [Triage & Scope]", done: "Exact symptom, error codes, company code/doc & OB52/MMPV period isolated", blocked: "Symptom or affected object/period still ambiguous" },
           { label: "Gate 2 [Root-Cause Fix]", done: "Upstream data/config root cause addressed without unsafe table edits", blocked: "Fix relies on bypassing validations or direct table edits" },
           { label: "Gate 3 [QA & Rollback Check]", done: "Validated in QA with transport & FB08/FBRA/config revert path ready", blocked: "Untested in QA or no reversal/rollback plan defined" },
           { label: "Gate 4 [Verification & Closure]", done: "Live re-test passed, balances tie out & closure summary recorded", blocked: "Post-fix variance or unverified downstream impact" }
         ],
         process: [
           { label: "Gate 1 [Entry & Scope]", done: "Standard T-code/Fiori app, IMG path & target org scope confirmed", blocked: "Wrong transaction/app or unverified landscape release" },
-          { label: "Gate 2 [Prerequisites & Controls]", done: "OB52 periods, number ranges, master prerequisites & auths verified", blocked: "Closed period, missing prerequisite master, or missing auth" },
+          { label: "Gate 2 [Prerequisites & Controls]", done: "OB52/MMPV periods, number ranges, master prerequisites & auths verified", blocked: "Closed period, missing prerequisite master, or missing auth" },
           { label: "Gate 3 [QA Pilot Execution]", done: "1 pilot record/posting verified in QA under transport/change rules", blocked: "Pilot fails validation or creates unintended postings" },
-          { label: "Gate 4 [Reversal & Reconciliation]", done: "Reversal/revert path & subledger-to-GL reconciliation confirmed", blocked: "No rollback path or unreconciled balance impact" }
+          { label: "Gate 4 [Reversal & Reconciliation]", done: "Reversal/revert path & cross-module reconciliation confirmed", blocked: "No rollback path or unreconciled balance impact" }
         ]
       };
 
       const specs = specsByType[gateType] || [
         { label: "Gate 1 [Scope & Freeze]", done: "Org/control keys & baseline values recorded", blocked: "Scope or pre-change baseline unrecorded" },
-        { label: "Gate 2 [Prerequisites & Baseline]", done: "IMG node, OB52 periods & dependencies verified", blocked: "Closed periods or missing prerequisites" },
+        { label: "Gate 2 [Prerequisites & Baseline]", done: "IMG node, OB52/MMPV periods & dependencies verified", blocked: "Closed periods or missing prerequisites" },
         { label: "Gate 3 [QA Change & Transport]", done: "Change applied in QA under tracked transport", blocked: "Applied directly in PRD or untracked transport" },
         { label: "Gate 4 [Pilot & Re-Enable Check]", done: "Pilot load passed & control re-enable path tested", blocked: "Pilot errors or untested restore procedure" },
         { label: "Gate 5 [Reconciliation & Sign-Off]", done: "Controls restored, balances reconciled & sign-off logged", blocked: "Temporary bypass left active or balances untied" }
@@ -1690,360 +1764,28 @@ RULES:
       });
     }
 
-    function analyzeConfigChangeProfile(ctx) {
-      const combined = `${ctx.effectiveModule || ""} ${ctx.rawText || ""}`;
-      const lower = combined.toLowerCase();
+    function buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel, depChain) {
+      const finClause = depChain.hasFinance
+        ? "TB, open AP/AR/AA subledger items & GL/ACDOCA balances"
+        : "financial & valuation control totals";
+      const logClause = depChain.hasLogistics
+        ? "open POs, open SOs/deliveries, production/maintenance orders & stock quantities/values"
+        : "upstream operational transaction queues & open records";
 
-      const isDisable = /\b(deactivate|deactive|disable|turn\s+off|suppress|bypass|suspend|freeze|close|block)\b/.test(lower);
-      const isEnable = /\b(activate|enable|re-?enable|restore|reopen|unblock|resume)\b/.test(lower);
-      const stateVerb = isDisable && !isEnable
-        ? "Deactivate / Disable"
-        : isEnable && !isDisable
-          ? "Activate / Re-Enable"
-          : "Configure & Adjust";
-
-      const isCommitmentOrBudget = /\b(commitment|commitments|update\s+profile|budget|derivation|fm\s+area|funds\s+management|fi-?fm|psm-?fm)\b/.test(lower);
-      const isWorkflowOrApproval = /\b(workflow|approval|release\s+strategy|event\s+linkage|swetypv)\b/.test(lower);
-      const isPeriodOrLock = /\b(posting\s+period|period\s+variant|ob52|obbo|number\s+range|lock|freeze)\b/.test(lower);
-
-      const controlFamily = isCommitmentOrBudget
-        ? {
-            key: "COMMITMENT_CONTROL",
-            scopeLabel: "FM area / update profile / commitment & derivation rules",
-            imgAnchor: "relevant IMG customizing node for commitment updates, update profiles, and derivation/control rules",
-            targetCheck: "target FM area, company code, fiscal year, and commitment/posting value types",
-            restoreRule: "re-enable commitment update / profile rules and verify open commitments"
-          }
-        : isWorkflowOrApproval
-          ? {
-              key: "WORKFLOW_CONTROL",
-              scopeLabel: "workflow scenarios, approval/release rules, and event linkages",
-              imgAnchor: "workflow / release-strategy / event-linkage customizing and scenario configuration",
-              targetCheck: "affected document types, company code/org scope, and active approval/release triggers",
-              restoreRule: "re-activate workflow scenarios/linkages and verify pending approvals or work items"
-            }
-          : isPeriodOrLock
-            ? {
-                key: "PERIOD_LOCK_CONTROL",
-                scopeLabel: "posting period variant, open period intervals, and lock/freeze controls",
-                imgAnchor: "posting period / number-range / lock customizing (such as OBBO / OB52 and object intervals)",
-                targetCheck: "company code / variant assignment, fiscal year, account types, and posting/cut-off dates",
-                restoreRule: "tighten or restore period windows and locks to post-cutover operational rules"
-              }
-            : {
-                key: "GENERAL_IMG_CONTROL",
-                scopeLabel: `${ctx.effectiveModule || "SAP"} customizing switch or control rule`,
-                imgAnchor: `relevant ${ctx.effectiveModule || "SAP"} IMG customizing node governing the target behavior`,
-                targetCheck: "affected organizational units, document/record types, and active configuration entries",
-                restoreRule: "revert temporary migration/test settings to standard go-live configuration"
-              };
-
-      const isMigrationOrCutover = /\b(migration|opening\s+balance|opening\s+balances|cutover|cut-?over|go-?live|batch|load)\b/.test(lower);
-
-      return {
-        stateVerb,
-        isDisable,
-        isEnable,
-        controlFamily,
-        isMigrationOrCutover
-      };
-    }
-
-    function buildDynamicConfigProcess(ctx, subject, sproPath) {
-      const mod = ctx.effectiveModule || "SAP";
-      const profile = analyzeConfigChangeProfile(ctx);
-      const { stateVerb, isDisable, controlFamily, isMigrationOrCutover } = profile;
-
-      const steps = [
-        `Identify Scope & Org/Control Keys (${mod}): Pin down the ${controlFamily.targetCheck} for "${subject}", and record the current baseline settings before changing anything.`,
-        `Open Customizing / Control Node: Navigate to ${sproPath} (and ${controlFamily.imgAnchor}) in a non-production customizing/QA client, inspecting existing entries and dependencies for ${controlFamily.scopeLabel}.`,
-        `Execute ${stateVerb} in QA With Transport Tracking: Apply the ${isDisable ? "deactivation / suppression" : "configuration"} change in QA under a tracked customizing/workbench transport request, keeping the scope restricted to "${subject}" rather than broad/unrelated records.`,
-        `Validate With a Controlled Test / Pilot Run: ${isMigrationOrCutover ? "Run a small pilot data-migration / opening-balance load in QA, verify postings land without unintended blocks, and confirm open posting periods (OB52) and accounting/subledger fields." : "Execute a controlled test in QA, inspect generated documents/statuses, and confirm reversal or correction steps work cleanly."}`,
-        `Restore State, Reconcile & Sign Off: ${isDisable ? `Once the ${isMigrationOrCutover ? "migration/opening-balance window" : "test/change"} finishes, ${controlFamily.restoreRule} before resuming normal live operations, then reconcile balances/counts.` : `After transport verification, ${controlFamily.restoreRule} and reconcile balances/counts before sign-off.`}`
-      ];
-
-      return {
-        title: `${stateVerb}: ${subject} (${mod})`,
-        approach: `Apply "${subject}" in ${mod} via a controlled customizing sequence (${controlFamily.scopeLabel}), validate on a pilot/test run in QA with transport tracking, and ${isDisable ? "restore/re-enable controls before normal live posting resumes" : "reconcile results before production sign-off"}.`,
-        steps,
-        risks: [
-          `Do not change live production configuration without QA testing, transport tracking, and a documented path to ${controlFamily.restoreRule}.`,
-          isMigrationOrCutover
-            ? "Never leave temporary migration bypasses or deactivations active after the load completes—re-enable controls and reconcile balances."
-            : "Avoid editing unrelated master data or broadening customizing scope beyond the target object/unit."
-        ],
-        rollback: `Revert customizing transport / restore pre-change ${controlFamily.scopeLabel} values documented at Gate 1 and re-verify in QA.`
-      };
-    }
-
-    function isPreMigrationRequest(lower) {
-      return / (pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment) /i.test(lower);
-    }
-
-    function buildPreMigrationWalkthrough(ctx) {
-      const mod = ctx.effectiveModule || "SAP";
-      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
-      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
-      const isFica = /\b(FI-CA|FICA)\b/i.test(`${mod} ${ctx.rawText}`);
-
-      const sproPath = isFm
-        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
-        : isFica
-          ? `SPRO -> Financial Accounting -> Contract Accounts Receivable and Payable (${subject})`
-          : `SPRO -> ${mod} Customizing (${subject})`;
-
-      const dynProc = buildDynamicConfigProcess(ctx, subject, sproPath);
-      const gatedSteps = attachExecutionGates(dynProc.steps, "pre-migration");
-
-      return {
-        mode: "process",
-        title: dynProc.title,
-        module: mod,
-        landscape: ctx.landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying changes)",
-        hasDriftWarning: !ctx.landscape,
-        sections: [
-          {
-            heading: "Pre-Migration Objective & Control Scope",
-            items: [dynProc.approach]
-          },
-          {
-            heading: "Navigation & System Entry Points",
-            items: [
-              `IMG / Customizing Path: ${sproPath}`,
-              ctx.isS4 ? `S/4HANA Reference: Verify Fiori / IMG customizing & migration cockpit prerequisites for ${mod}` : "GUI / IMG Reference: Verify transaction, IMG node, and transport rules in QA"
-            ]
-          },
-          {
-            heading: "Gated Pre-Migration Execution & Verification (Gates 1–5)",
-            items: gatedSteps
-          },
-          {
-            heading: "Gate Exit Criteria & Guardrails",
-            items: [
-              ...dynProc.risks,
-              "Gate Exit Rule: Do not advance past QA pilot or close cutover until scope/transports are verified, pilot results match expectations, temporary bypasses/deactivations are reverted/re-enabled, and balances/counts tie out."
-            ]
-          }
-        ],
-        closure: [
-          `Scope: ${subject} (${mod})`,
-          `Approach: ${dynProc.approach}`,
-          `Key Risk: ${dynProc.risks[0]}`,
-          `Rollback / Re-Enable: ${dynProc.rollback}`,
-          "Gate Status: Gates 1–5 defined with QA pilot, control re-enablement, and reconciliation exit checks."
-        ].join("\n")
-      };
-    }
-
-    function isRollbackOrRestoreRequest(lower) {
-      return / (rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback) /i.test(lower);
-    }
-
-    function buildRollbackWalkthrough(ctx) {
-      const mod = ctx.effectiveModule || "SAP";
-      const subject = sanitizeDynamicSubject(ctx.rawText, mod);
-
-      const gatedRecoverySteps = attachExecutionGates([
-        `Restore pre-conversion ECC 6.0 database/system backup for "${subject}" (not an in-app reversal of S/4HANA migration tables), confirm backup timestamp, and keep postings and RFC/interface queues frozen across connected systems during recovery.`,
-        "Verify number-range intervals (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward over already-issued numbers—and confirm OBBO / OB52 posting periods.",
-        `Confirm ECC 6.0 startup, background jobs (SM37), and interface/IDoc queues (SM58 / BD87 / queues) with Basis, and reconcile ${mod} subledger-to-GL balances against the pre-cutover baseline.`,
-        "Record restore point, verified checks, any post-backup catch-up items, and PM sign-off before resuming live business operations."
-      ], "rollback");
-
-      return {
-        mode: "process",
-        title: `Rollback & ECC 6.0 Recovery Runbook: ${subject} (${mod})`,
-        module: mod,
-        landscape: ctx.landscape || "ECC 6.0 / S/4HANA Conversion Boundary (confirm target system state)",
-        hasDriftWarning: !ctx.landscape,
-        sections: [
-          {
-            heading: "Rollback Strategy (S/4HANA Conversion to ECC 6.0)",
-            items: [
-              `Treat S/4HANA-to-ECC 6.0 rollback as a controlled database/system restore to the pre-conversion ECC 6.0 backup point for "${subject}"—not an in-app reversal of converted tables.`,
-              "Confirm exact backup timestamp, freeze active interfaces/IDocs/jobs across connected systems during restore, and capture any post-backup changes needed for re-entry."
-            ]
-          },
-          {
-            heading: "Document Number Management & Cross-System Safety",
-            items: [
-              "Stop postings and interface traffic across S/4HANA, ECC 6.0, and connected feeds during cutover/rollback so number ranges are not consumed on an unverified or rolled-back state.",
-              "After restoring ECC 6.0, verify number ranges (FBN1 / SNRO / module intervals) and latest document numbers—never force counters backward to reuse already-issued document numbers."
-            ]
-          },
-          {
-            heading: "Gated ECC 6.0 Recovery & Verification Sequence (Gates 1–4)",
-            items: gatedRecoverySteps
-          },
-          {
-            heading: "Rollback Guardrails",
-            items: [
-              "Do not attempt to manually reverse S/4HANA migration tables in place when a full backup restore is the defined rollback path.",
-              "Do not reset number range intervals backward if duplicate document numbers could collide with historical or external records."
-            ]
-          }
-        ],
-        closure: [
-          `Scope: ${subject} (${mod})`,
-          "Key Risk: Number-range collision or un-frozen cross-system interfaces corrupting restored ECC 6.0 state.",
-          "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, lock interfaces/IDocs during cutover, verify FBN1/SNRO number ranges & OB52 periods, and reconcile subledger-to-GL balances.",
-          "Gate Status: Gates 1–4 defined for PM cutover / contingency review."
-        ].join("\n")
-      };
-    }
-
-    const ADDITIVE_CONTROL_MIGRATION_INTENT = {
-      id: "ADDITIVE_CONTROL_MIGRATION",
-      label: "Dynamic Control / Workflow / Commitment State for Migration",
-      applies: (obj, ctx) => {
-        const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
-        const mod = ctx.effectiveModule || "SAP";
-        const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${mod} ${ctx.rawText}`);
-        const isWorkflow = /\b(workflow|approval)\b/i.test(ctx.lower);
-
-        const scopeDetail = isFm
-          ? "Funds Management (FI-FM) commitment update / migration window controls"
-          : isWorkflow
-            ? `${mod} workflow / approval controls for data migration`
-            : `${mod} operational control / migration window settings`;
-
-        return {
-          title: `${subject} (${mod})`,
-          approach: `Manage ${scopeDetail} dynamically for "${subject}" in a test/QA client first, validate a pilot migration load, and restore/re-enable controls before production cutover closes.`,
-          steps: [
-            `1. Scope Target & Migration Window: Confirm the ${mod} scope (company code, FM area/fiscal year or document/workflow type, and migration batch) for "${subject}".`,
-            `2. Locate Active Control Without Altering Master Data: Inspect the ${isFm ? "FM Area / Update Profile / Commitment Update customizing under SPRO -> Public Sector Management -> Funds Management Government" : isWorkflow ? "workflow template, event linkage, or approval rule for the target documents" : `customizing or configuration switch governing ${scopeDetail}`}.`,
-            `3. Test in QA With Pilot Migration Data: Apply the setting in QA (with transport/change tracking where required), run a test migration batch, and confirm expected behavior and open posting periods (OB52).`,
-            `4. Cut Over, Re-Enable & Reconcile: Execute the migration window, re-enable any temporarily deactivated workflow or commitment control before live business operations resume, and reconcile balances/open items.`
-          ],
-          risks: [
-            "Avoid editing unrelated master records (such as G/L accounts in FS00) when resolving a workflow, approval, or commitment/migration control.",
-            "Always restore temporary migration bypasses/deactivations and reconcile balances before closing cutover."
-          ],
-          rollback: `Restore pre-change ${scopeDetail} configuration via tracked transport and reconcile subledger/GL balances.`
-        };
-      }
-    };
-
-    function resolveAdditiveOverride(ctx) {
-      const hasToggleVerb = /\b(deactivate|deactive|disable|suppress|turn\s+off|bypass|enable|activate|re-?enable)\b/i.test(ctx.lower);
-      const hasControlOrMigration = /\b(workflow|approval|commitment|commitments|update\s+profile|derivation|budget\s+check|validation|substitution|data\s+migration|transaction\s+data)\b/i.test(ctx.lower);
-
-      if (!hasToggleVerb || !hasControlOrMigration) {
-        return null;
-      }
-
-      const subject = sanitizeDynamicSubject(ctx.rawText, ctx.effectiveModule);
-      const modUpper = (ctx.effectiveModule || "SAP").toUpperCase();
-      const isFm = /\b(FI-FM|PSM-FM|FM)\b/i.test(`${modUpper} ${ctx.rawText}`);
-
-      const sproPath = isFm
-        ? `SPRO -> Public Sector Management -> Funds Management Government (${subject})`
-        : `SPRO -> ${modUpper} Customizing (${subject})`;
-
-      return {
-        obj: {
-          label: subject,
-          modules: [modUpper],
-          keywords: [],
-          tcodeMap: {},
-          spro: sproPath,
-          s4App: ctx.isS4 ? `S/4HANA Fiori / Customizing for ${modUpper} (${subject})` : ""
-        },
-        intent: ADDITIVE_CONTROL_MIGRATION_INTENT,
-        isStaticDomain: false
-      };
-    }
-
-    function resolveIntentAndObject(ctx) {
-      const { lower, modUpper, mode, rawText, effectiveModule, isS4 } = ctx;
-
-      const override = resolveAdditiveOverride(ctx);
-      if (override) return override;
-
-      let bestObj = null;
-      let bestObjScore = 0;
-      for (const obj of Object.values(OBJECT_DOMAINS)) {
-        let score = 0;
-        for (const kw of obj.keywords) {
-          if (lower.includes(kw)) score += 10 + kw.length;
-        }
-        if (score > 0 && obj.modules.includes(modUpper)) {
-          score += 6;
-        }
-        if (score > bestObjScore) {
-          bestObjScore = score;
-          bestObj = obj;
-        }
-      }
-
-      let bestIntent = null;
-      let bestIntentScore = 0;
-      for (const intent of ACTION_INTENTS) {
-        let score = 0;
-        for (const kw of intent.keywords) {
-          if (lower.includes(kw)) score += 10 + kw.length;
-        }
-        if (score > bestIntentScore) {
-          bestIntentScore = score;
-          bestIntent = intent;
-        }
-      }
-
-      if (!bestIntent && mode === "process") {
-        if (/\btransfer\b/.test(lower) && /\b(fi|gl|general ledger)\b/.test(lower)) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "TRANSFER_SUBLEDGER_TO_GL");
-        } else if (lower.includes("clear") || lower.includes("settle")) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "CLEAR_SETTLE");
-        } else if (lower.includes("reverse") || lower.includes("cancel")) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "REVERSE_RESET");
-        } else if (lower.includes("check") || lower.includes("display") || lower.includes("view") || lower.includes("balance") || lower.includes("line item")) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "INQUIRY_REPORT");
-        } else if (lower.includes("configure") || lower.includes("define ") || lower.includes("customizing") || lower.includes("spro")) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "CONFIG_IMG");
-        } else if (bestObj === OBJECT_DOMAINS.POSTING_PERIOD) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "PERIOD_CONTROL");
-        } else if (bestObj) {
-          bestIntent = ACTION_INTENTS.find(i => i.id === "MASTER_MAINTAIN");
-        }
-      }
-
-      const resolvedObj = bestObjScore > 0
-        ? bestObj
-        : buildDynamicObject(inferDynamicTopic(rawText, effectiveModule), effectiveModule, bestIntent?.id, isS4);
-
-      return { obj: resolvedObj, intent: bestIntent, isStaticDomain: bestObjScore > 0 };
-    }
-
-    function findMatchingKbNotes(effectiveModule, rawText) {
-      const modLower = (effectiveModule || "").toLowerCase();
-      const terms = rawText.toLowerCase().split(/\W+/).filter(w => w.length >= 4).slice(0, 6);
-
-      return getKbItems()
-        .filter(it => {
-          const hay = `${it.title || ""} ${it.module || ""} ${it.closure || ""}`.toLowerCase();
-          const modMatch = modLower && hay.includes(modLower);
-          const termMatch = terms.some(t => hay.includes(t));
-          return modMatch || termMatch;
-        })
-        .slice(0, 2);
-    }
-
-    function buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel) {
       const rawGates = track === "brownfield"
         ? [
-            `Pre-Conversion Readiness, Freeze & Backup (${modSummary} · ${objLabel}): Lock scope for "${sig.primarySymptom}", confirm transport/customizing freeze & connected interface/IDoc freeze, run /SDF/RC_START_CHECK in client 000 (or via SUM), verify ${isS4 ? "S/4HANA release/simplification/SUM prerequisites" : isEcc ? "ECC 6.0 source readiness & custom code checks (ATC / SPDD / SPAU)" : "release readiness & custom code/simplification checks"}, and verify the pre-conversion ECC 6.0 backup/rollback point and OBBO / OB52 period state.`,
-            `Technical Conversion Execution (${modSummary}): Execute SUM / database & data conversion steps for "${sig.primarySymptom}" in sequence, logging phase timings, warnings, and errors, and complete custom code/dictionary adjustments (ATC / SPDD / SPAU).`,
-            `Post-Conversion Data & Migration Monitor Checks (${modSummary}): Validate converted master data, open items, clearing status, OB52 posting periods, and FINS_MIG_STATUS / migration cockpit steps (fixing vs. accepting permitted errors and resetting/repeating in sequence).`,
-            `Subledger-to-GL Tie-Out, Number Ranges & Rollback Readiness (${modSummary}): Reconcile post-conversion subledgers (FI-AP/AR/AA/CA) against ACDOCA/FI-GL balances, verify number-range intervals (FBN1 / SNRO) without rolling counters backward over issued numbers, and confirm ECC 6.0 rollback/interface-freeze readiness.`,
-            `PM Cutover Sign-Off & Handoff: Deliver completed gate status, open exceptions, rollback/re-entry criteria, and go-live sign-off to the PM.`
+            `Pre-Conversion Readiness & Baseline (${modSummary} · ${objLabel}): Complete Maintenance Planner stack XML, /SDF/RC_START_CHECK simplification checks (return code 7 blockers cleared), ATC custom code analysis, Customer-Vendor Integration (CVI) BP sync, FI-AA & Material Ledger (ML) pre-checks, and verify the pre-conversion ECC 6.0 backup snapshot for "${sig.primarySymptom}".`,
+            `Cutover Freeze & SUM Technical Conversion (${modSummary}): Lock users, freeze connected BTP/CPI/IDoc interfaces and batch jobs (SM37), capture pre-conversion ${logClause} and ${finClause} baselines, execute SUM downtime conversion, and complete SPDD/SPAU adjustments.`,
+            `Post-Conversion Migration Monitor & Period Activation (${modSummary}): Execute FINS_MIG_STATUS / ACDOCA data migration steps (fixing vs. accepting permitted errors and resetting/repeating in sequence), activate Material Ledger & Asset Accounting, and open OB52 / MMPV periods.`,
+            `Cross-Module Reconciliation & Number-Range / Rollback Verification (${modSummary}): Reconcile ${logClause} against ${finClause} and ECC 6.0 pre-cutover baselines, verify number ranges (FBN1 / SNRO / MMNR) without rolling counters backward, and confirm ECC 6.0 rollback readiness.`,
+            `Interface/Job Release & PM Cutover Sign-Off: Re-enable interfaces and scheduled batch jobs in cross-module dependency order, log exceptions/owners, and obtain PM & Workstream Lead go-live sign-off.`
           ]
         : [
-            `Legacy Cut-Off, Freeze & TB/Open-Item Extraction (${modSummary} · ${objLabel}): Freeze legacy postings & connected interfaces for "${sig.primarySymptom}", lock target configuration/transports, extract legacy Trial Balance (TB) and open items at cut-off, and verify OBBO / OB52 periods, number ranges, and pre-migration control toggles.`,
-            `Data Cleansing, Mapping & Pilot Load: Cleanse and map master data, open items, and opening balances in dependency order, then run a pilot batch in QA/target to verify validation rules and error handling.`,
-            `Sequenced Cutover Data Load (${modSummary}): Execute master, open-item, and TB/opening balance loads for "${sig.primarySymptom}" in dependency order within the cutover window, logging batch IDs and rejected records.`,
-            `TB & Subledger-to-GL Tie-Out (${modSummary}): Reconcile migrated Trial Balance (TB), open AP/AR/AA/subledger items against FI-GL/ACDOCA, and record counts against legacy cut-off extracts, and re-enable any temporary migration control bypasses.`,
-            `Rollback/Reversal Contingency & PM Sign-Off: Confirm reversal/reset steps (e.g., FB08 / FBRA), log any deferred items, and record formal PM go-live sign-off.`
+            `Legacy Cut-Off, Freeze & Cross-Module Extraction (${modSummary} · ${objLabel}): Freeze legacy ERP transactions and interfaces for "${sig.primarySymptom}", lock target configuration/transports, verify OB52 / MMPV posting periods & number ranges, apply temporary pre-migration toggles, and extract baselined ${logClause} and ${finClause}.`,
+            `Dependency-Ordered Master Data & Pilot Validation: Cleanse, map, and pilot-test master data in strict parent-child sequence — Org/CoA/Cost Centers -> Business Partners -> Materials/BOMs/Routings/Work Centers -> Fixed Assets.`,
+            `Sequenced Cutover Operational & Financial Loads (${modSummary}): Load initial inventory balances, open POs, open SOs/deliveries, and open production/maintenance orders first, followed by open AP/AR/AA items and Trial Balance (TB) in strict cross-module dependency order.`,
+            `Cross-Module Tie-Out & Control Re-Enablement (${modSummary}): Reconcile MM inventory valuation to FI-GL, subledgers (AP/AR/AA) and TB to GL, and open operational order counts to legacy extracts; re-enable all temporary workflow/commitment/validation bypasses.`,
+            `Interface Cutover, Rollback Contingency & PM Sign-Off: Reconnect interfaces and batch schedules in dependency order, confirm reversal/reset readiness (FB08 / FBRA / MIGO/MR8M), and record PM & Workstream Lead sign-off.`
           ];
 
       return [
@@ -2054,8 +1796,8 @@ RULES:
         {
           heading: "PM Handoff & Gate Exit Criteria",
           items: [
-            `Target Landscape: ${effectiveLandscape}`,
-            "Exit Rule: Do not advance past a gate while conversion-blocking errors, unresolved TB/subledger-to-GL variances, or unverified rollback/re-enable procedures remain open."
+            `Target Landscape: ${effectiveLandscape} | Sequenced Workstreams: ${modSummary}`,
+            "Exit Rule: Do not advance past a gate while conversion-blocking errors, cross-module operational/financial variances, or unverified rollback/re-enable procedures remain open."
           ]
         }
       ];
@@ -2064,56 +1806,58 @@ RULES:
     function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches, track) {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before cutover)";
       const scopeModules = extractScopeModules(rawText, mod);
-      const modSummary = scopeModules.join(", ");
+      const modSummary = scopeModules.join(" -> ");
       const hasDriftWarning = !landscape;
       const objLabel = obj?.label || `${modSummary} Scope`;
+      const depChain = buildCrossModuleDependencyChain(scopeModules, track);
 
       const sections = track === "brownfield"
         ? [
             {
-              heading: "Phase 0 — Pre-Conversion Controls, Cross-System Freeze & Rollback Guardrails",
-              items: [
-                `Pre-Conversion & Control Prep (${modSummary}): Confirm pre-migration control settings (workflows, commitment/posting rules, locks), freeze connected interfaces/IDocs, verify open posting periods (OBBO / OB52), and record exact number-range intervals (FBN1 / SNRO) before starting conversion.`,
-                "Rollback & ECC 6.0 Recovery Readiness: Confirm pre-conversion ECC 6.0 database/system backup point, interface freeze procedure, and number-range/reconciliation checks if rollback from S/4HANA to ECC 6.0 is required."
-              ]
-            },
-            ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel),
-            {
-              heading: "Phase 2 — Technical Conversion Execution (SUM / Migration Sequence)",
-              items: [
-                `Conversion Runbook (${modSummary}): Execute technical conversion / database & data conversion steps for "${sig.primarySymptom}" in sequence, logging phase timings, warnings, and errors.`,
-                "Custom Code & Modification Adjustments: Address custom code/dictionary adjustments (ATC / SPDD / SPAU) and confirm post-conversion technical health before functional cutover checks."
-              ]
+              heading: "Cross-Module Dependency Sequence (End-to-End ERP Execution Order)",
+              items: depChain.waves
             },
             {
-              heading: "Phase 3 — Post-Conversion Data, Migration Monitor & Subledger Checks",
+              heading: "Pre-Conversion Activities (ECC 6.0 to S/4HANA Readiness & Preparation)",
               items: [
-                `Converted Data & FINS_MIG_STATUS Verification (${modSummary}): Validate converted master data, open items, clearing status, posting period windows (OB52), and any FINS_MIG_STATUS / migration monitor steps (fixing vs. accepting permitted errors and resetting/repeating in sequence) rather than re-keying full legacy history from scratch.`,
-                "Exception & Reversal Handling: Document any conversion exceptions, period adjustments, or reversal/reset paths (e.g., FB08 / FBRA) with clear owners."
+                "1. System & Add-On Readiness (Maintenance Planner & SI-Checks): Generate Maintenance Planner stack XML, verify add-on/business-function compatibility, and run /SDF/RC_START_CHECK in client 000 to clear all return-code 7 conversion blockers.",
+                "2. Custom Code & Modification Remediation (ATC / SPDD / SPAU): Run ABAP Test Cockpit (ATC) with S/4HANA simplification database, remediate custom Z-code/table references, and prepare SPDD/SPAU transport lists.",
+                "3. Customer-Vendor Integration (CVI / Business Partner Synchronization): Synchronize all ECC customers, vendors, and contact persons to Business Partners (MDS_LOAD_COCKPIT / CVI_COCKPIT) with zero unresolved mapping/number-range errors.",
+                "4. Finance, Asset Accounting & Material Ledger Pre-Checks: Run FI-GL/FI-AA consistency checks (RASFIN_MIGR_PRECHECK), close prior fiscal years in FI-AA, verify Material Ledger (ML) activation prerequisites, and archive/cleanse obsolete transactional data.",
+                "5. Cutover Freeze & ECC 6.0 Backup Verification: Freeze transports, lock user dialogs, drain IDoc/qRFC/batch queues (SM58/SMQ1/SMQ2/SM37), record number ranges (FBN1/SNRO/MMNR), and verify the full pre-conversion ECC 6.0 database backup."
+              ]
+            },
+            ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel, depChain),
+            {
+              heading: "Post-Conversion Activities (Technical, Functional & Cross-Module Verification)",
+              items: [
+                "1. Technical Post-Processing & SPAU: Complete SPAU repository adjustments, regenerate CDS views/loads (SGEN), verify RFC connections, and validate system health.",
+                "2. Finance & Logistics Data Migration Completion (FINS_MIG_STATUS): Execute and monitor S/4HANA data migration activities (ACDOCA universal journal, Asset Accounting, Material Ledger), resolving or validly accepting errors and resetting/repeating in sequence.",
+                "3. Cross-Module Reconciliation & Period Opening: Open OB52 & MMPV posting periods, reconcile MM inventory valuation, open POs/SOs/production orders, FI-AP/AR/AA subledgers, and ACDOCA balances against pre-conversion ECC 6.0 baselines.",
+                "4. Interface Re-Enablement, Batch Jobs & Hypercare Handover: Re-enable BTP/CPI/IDoc interfaces, release scheduled background jobs in cross-module dependency sequence, and transition open items to Hypercare."
               ]
             }
           ]
         : [
             {
-              heading: "Phase 0 — Pre-Migration Controls, Re-Enablement Plan & Rollback Guardrails",
-              items: [
-                `Pre-Migration Enablement (${modSummary}): Complete prerequisite control adjustments (such as temporary workflow/commitment toggles, posting periods in OBBO / OB52, and number-range checks) and test on a pilot batch in QA with clear re-enablement rules.`,
-                "Contingency & Rollback Guardrail: Keep cross-system interface/job freezes, number-range checks, and reversal/restore procedures documented before executing full cutover loads."
-              ]
-            },
-            ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel),
-            {
-              heading: "Phase 2 — Data Cleansing, Mapping & Pilot Migration Load",
-              items: [
-                "Cleansing & Prerequisite Order: Cleanse and map master data, open items, and opening balances—loading prerequisite master/org objects before transactional/open-item migration objects.",
-                "Pilot-First Load Validation: Run a pilot batch via migration tools / SAP S/4HANA Migration Cockpit on a subset first to verify field mapping, validation rules, and error handling."
-              ]
+              heading: "Cross-Module Dependency Sequence (End-to-End ERP Execution Order)",
+              items: depChain.waves
             },
             {
-              heading: "Phase 3 — Cutover Data Migration & Open-Item / Balance Posting",
+              heading: "Pre-Cutover Preparation & Control Enablement",
               items: [
-                `Full Cutover Load (${modSummary}): Execute master, open-item, and TB/opening balance loads for "${sig.primarySymptom}" in dependency order within the cutover window, logging batch IDs and rejected records.`,
-                "Correction & Reversal Readiness: Remediate rejected records cleanly and keep reversal/reset steps (e.g., FB08 / FBRA) ready—never leave partial or unverified loads."
+                `1. Configuration Freeze, Periods & Number Ranges (${modSummary}): Freeze customizing transports, verify fiscal year & OBBO/OB52 + MMPV posting periods, and validate document/master number ranges (FBN1 / SNRO / MMNR).`,
+                "2. Pre-Migration Control Toggles & Re-Enablement Plan: Apply temporary migration settings (such as workflow/commitment/credit/ATP bypasses where approved), test on a pilot batch in QA, and document mandatory re-enablement checks.",
+                "3. Legacy Cut-Off & Baseline Extraction: Freeze legacy postings and external interfaces at cut-off timestamp, extracting reconciled baselines for master counts, inventory quantities/values, open POs/SOs/work orders, open AP/AR/AA items, and Trial Balance (TB)."
+              ]
+            },
+            ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel, depChain),
+            {
+              heading: "Post-Cutover Activities (Reconciliation, Re-Enablement & Go-Live Stabilization)",
+              items: [
+                `1. Cross-Module Operational & Financial Tie-Out (${modSummary}): Reconcile MM stock valuation to FI-GL inventory accounts, subledgers (AP/AR/AA) and TB to GL, and open PO/SO/production order counts against legacy cut-off extracts.`,
+                "2. Mandatory Control Re-Enablement: Re-enable all temporarily deactivated workflows, commitment updates, credit/availability checks, and validation/substitution rules before business users resume normal transactions.",
+                "3. Interface Cutover, Batch Scheduling & Hypercare: Reconnect external interfaces (BTP/CPI/IDoc), release scheduled background jobs in cross-module dependency sequence, and hand over to Hypercare with PM sign-off."
               ]
             }
           ];
@@ -2121,37 +1865,37 @@ RULES:
       if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
-          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
+          items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/
++/g, " | ")}`)
         });
       }
 
-      const trackLabel = track === "brownfield" ? "Brownfield (System Conversion)" : "Greenfield (New Implementation)";
+      const trackLabel = track === "brownfield" ? "Brownfield (ECC 6.0 -> S/4HANA Conversion)" : "Greenfield (New ERP Implementation)";
 
       return {
         mode: "cutover",
         cutoverTrack: track,
-        title: `Cutover Plan (${trackLabel}) — ${modSummary}`,
+        title: `End-to-End ERP Cutover Plan (${trackLabel}) — ${modSummary}`,
         module: modSummary,
         landscape: effectiveLandscape,
         hasDriftWarning,
         sections,
         closure: [
           `Cutover Track: ${trackLabel}`,
-          `Scope: ${sig.primarySymptom} (${modSummary}) · Landscape: ${effectiveLandscape}`,
+          `Sequenced Scope: ${sig.primarySymptom} (${modSummary}) · Landscape: ${effectiveLandscape}`,
           track === "brownfield"
-            ? "Key Risk: Unresolved /SDF/RC_START_CHECK or FINS_MIG_STATUS blockers, subledger-to-ACDOCA variance, or unverified number-range intervals."
-            : "Key Risk: Untied TB / subledger-to-GL opening balances or temporary migration bypasses left active after cutover.",
+            ? "Key Risk: Unresolved /SDF/RC_START_CHECK, CVI BP sync, or FINS_MIG_STATUS blockers, or cross-module stock/subledger/ACDOCA variance."
+            : "Key Risk: Out-of-sequence cross-module loads, untied stock/subledger/TB balances, or temporary migration bypasses left active.",
           track === "brownfield"
-            ? "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, freeze interfaces/IDocs, verify FBN1/SNRO & OB52, and reconcile balances."
-            : "Rollback / Reversal Path: Reverse/reset cutover load documents (FB08 / FBRA), re-enable migration controls, and re-run after fixing exceptions.",
+            ? "Rollback / Recovery Path: Restore pre-conversion ECC 6.0 backup, freeze interfaces/IDocs, verify FBN1/SNRO/MMNR & OB52/MMPV, and reconcile cross-module baselines."
+            : "Rollback / Reversal Path: Reverse/reset cutover loads in reverse dependency order (FB08 / FBRA / MIGO/MR8M), re-enable controls, and re-run.",
           track === "brownfield"
-            ? "Gate Status: Gates 1–5 (Readiness/Backup -> SUM Conversion -> FINS_MIG_STATUS/Data -> Subledger/GL & Rollback Check -> PM Sign-Off) defined."
-            : "Gate Status: Gates 1–5 (Scope/Cut-Off -> Cleansing/Pilot -> Cutover Load -> TB/Subledger Tie-Out -> Rollback/PM Sign-Off) defined."
-        ].join("\n")
+            ? "Gate Status: Gates 1–5 (Pre-Conversion Readiness -> SUM Conversion -> Post-Conversion Migration -> Cross-Module Reconciliation -> PM Sign-Off) defined."
+            : "Gate Status: Gates 1–5 (Cut-Off Freeze -> Master Data Pilot -> Sequenced Loads -> Cross-Module Tie-Out -> PM Sign-Off) defined."
+        ].join("
+")
       };
-    }
-
-    function buildIncidentGateSections(ctx, obj, primaryFix, secondaryNote, diagnosticItems) {
+    }    function buildIncidentGateSections(ctx, obj, primaryFix, secondaryNote, diagnosticItems) {
       const mod = ctx.effectiveModule || "SAP";
       const gateSteps = [
         `Capture exact symptom, error/dump codes (${ctx.sig.uniqueCodes.length ? ctx.sig.uniqueCodes.join(", ") : "none noted"}), affected company code/document/record, and posting period status (OB52) for "${ctx.sig.primarySymptom}".`,
@@ -2639,6 +2383,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
       `;
 
       els.saveKbBtn.disabled = false;
+      if (els.exportExcelBtn) els.exportExcelBtn.disabled = false;
+      if (els.exportPdfBtn) els.exportPdfBtn.disabled = false;
       els.copyClosureBtn.disabled = false;
       if (els.copyFullHandoffBtn) els.copyFullHandoffBtn.disabled = false;
       els.followupBar.style.display = "flex";
@@ -2768,6 +2514,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
         </div>
       `;
       els.saveKbBtn.disabled = true;
+      if (els.exportExcelBtn) els.exportExcelBtn.disabled = true;
+      if (els.exportPdfBtn) els.exportPdfBtn.disabled = true;
       els.copyClosureBtn.disabled = true;
       if (els.copyFullHandoffBtn) els.copyFullHandoffBtn.disabled = true;
       els.followupBar.style.display = "none";
@@ -2898,15 +2646,15 @@ Follow-up detail needed: ${q}`;
       els.modeSelect.value = "cutover";
       els.cutoverTrackSelect.value = "greenfield";
       els.landscapeSelect.value = "SAP S/4HANA On-Premise / Private Cloud";
-      els.moduleInput.value = "FI-GL / FI-AP / FI-AR";
+      els.moduleInput.value = "MDG, FI-GL, CO, FI-AA, FI-AP, FI-AR, MM, PP, SD";
       els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
-      els.promptInput.value = "Greenfield go-live cutover plan for FI-GL Trial Balance (TB), open vendor/customer items, and migration loads with PM sign-off.";
+      els.promptInput.value = "End-to-end Greenfield ERP go-live cutover plan sequencing cross-module dependencies across Master Data/BP, MM inventory & open POs, PP open production orders, SD open sales orders, FI-AA/AP/AR subledgers, and FI-GL Trial Balance with PM sign-off.";
       els.detectedModeBadge.textContent = "Mode: Cutover Plan";
       if (els.detectedTrackBadge) {
         els.detectedTrackBadge.style.display = "inline-block";
         els.detectedTrackBadge.textContent = "Track: Greenfield";
       }
-      els.statusNote.textContent = "Loaded Sample 3a (Greenfield Cutover). Click Generate Co-Pilot Guidance to run.";
+      els.statusNote.textContent = "Loaded Sample 3a (Greenfield E2E ERP Cutover). Click Generate Co-Pilot Guidance to run.";
       persistSessionState();
     });
 
@@ -2914,15 +2662,15 @@ Follow-up detail needed: ${q}`;
       els.modeSelect.value = "cutover";
       els.cutoverTrackSelect.value = "brownfield";
       els.landscapeSelect.value = "SAP ECC 6.0";
-      els.moduleInput.value = "FI-GL / FI-AP / FI-AA";
+      els.moduleInput.value = "BASIS, MDG, FI-GL, CO, FI-AA, FI-AP, FI-AR, MM, SD, PP";
       els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
-      els.promptInput.value = "Brownfield system conversion cutover from SAP ECC 6.0 to S/4HANA with /SDF/RC_START_CHECK simplification items, FINS_MIG_STATUS checks, SUM conversion window, and PM sign-off.";
+      els.promptInput.value = "Brownfield system conversion cutover from SAP ECC 6.0 to S/4HANA including pre-conversion activities (Maintenance Planner, /SDF/RC_START_CHECK, ATC, CVI BP sync, FI-AA/ML checks), SUM downtime conversion, post-conversion FINS_MIG_STATUS & cross-module reconciliation, and PM sign-off.";
       els.detectedModeBadge.textContent = "Mode: Cutover Plan";
       if (els.detectedTrackBadge) {
         els.detectedTrackBadge.style.display = "inline-block";
         els.detectedTrackBadge.textContent = "Track: Brownfield";
       }
-      els.statusNote.textContent = "Loaded Sample 3b (Brownfield Conversion). Click Generate Co-Pilot Guidance to run.";
+      els.statusNote.textContent = "Loaded Sample 3b (Brownfield ECC 6.0 -> S/4HANA Cutover). Click Generate Co-Pilot Guidance to run.";
       persistSessionState();
     });
 
@@ -2950,6 +2698,246 @@ Follow-up detail needed: ${q}`;
       } catch {
         els.statusNote.textContent = "Select and copy the closure text manually.";
       }
+    });
+
+    function classifyActivityStage(heading) {
+      const h = String(heading || "").toLowerCase();
+      if (h.includes("pre-conversion") || h.includes("pre-cutover") || h.includes("pre-migration") || h.includes("phase 0")) {
+        return "Pre-Conversion / Pre-Cutover";
+      }
+      if (h.includes("post-conversion") || h.includes("post-cutover")) {
+        return "Post-Conversion / Post-Cutover";
+      }
+      if (h.includes("dependency")) {
+        return "Cross-Module Dependency Sequence";
+      }
+      if (h.includes("gate")) {
+        return "Cutover Execution Gates";
+      }
+      return "Cutover & Governance";
+    }
+
+    function buildStructuredExportRows() {
+      if (!latestStructuredResult) return [];
+      const rows = [];
+      let seq = 1;
+
+      (latestStructuredResult.sections || []).forEach((sec, sIdx) => {
+        const stage = classifyActivityStage(sec.heading);
+        (sec.items || []).forEach((rawItem, iIdx) => {
+          const text = String(rawItem || "").trim();
+          const isGate = /^Gate\s+\d+\s+\[/i.test(text);
+          const status = isGate
+            ? (gateStatuses[`${sIdx}_${iIdx}`] || "pending").toUpperCase()
+            : "PLANNED";
+
+          let activity = text;
+          let doneWhen = "";
+          let blockedIf = "";
+
+          if (text.includes("| Done when:")) {
+            const parts = text.split("|");
+            activity = parts[0].trim();
+            const dPart = parts.find(p => p.trim().startsWith("Done when:"));
+            const bPart = parts.find(p => p.trim().startsWith("Blocked if:"));
+            doneWhen = dPart ? dPart.replace(/.*Done when:\s*/i, "").trim() : "";
+            blockedIf = bPart ? bPart.replace(/.*Blocked if:\s*/i, "").trim() : "";
+          }
+
+          rows.push({
+            seq: seq++,
+            stage,
+            section: sec.heading,
+            status,
+            activity,
+            doneWhen,
+            blockedIf,
+            moduleScope: latestStructuredResult.module || ""
+          });
+        });
+      });
+
+      if (drillDownHistory.length) {
+        drillDownHistory.forEach(d => {
+          (d.sections || []).forEach(sec => {
+            (sec.items || []).forEach(it => {
+              rows.push({
+                seq: seq++,
+                stage: "Drill-Down Deep Dive",
+                section: `${d.questionText} — ${sec.heading}`,
+                status: "NOTE",
+                activity: String(it || "").trim(),
+                doneWhen: "",
+                blockedIf: "",
+                moduleScope: d.module || latestStructuredResult.module || ""
+              });
+            });
+          });
+        });
+      }
+
+      return rows;
+    }
+
+    els.exportExcelBtn?.addEventListener("click", () => {
+      if (!latestStructuredResult) return;
+      const rows = buildStructuredExportRows();
+      const safeTitle = (latestStructuredResult.title || "SAP_Cutover_Plan")
+        .replace(/[^a-zA-Z0-9_-]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 60);
+
+      const tableRowsHtml = rows.map(r => `
+        <tr>
+          <td>${r.seq}</td>
+          <td>${escapeHtml(r.stage)}</td>
+          <td>${escapeHtml(r.section)}</td>
+          <td>${escapeHtml(r.status)}</td>
+          <td>${escapeHtml(r.moduleScope)}</td>
+          <td>${escapeHtml(r.activity)}</td>
+          <td>${escapeHtml(r.doneWhen)}</td>
+          <td>${escapeHtml(r.blockedIf)}</td>
+        </tr>
+      `).join("");
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+            th { background-color: #1e3a8a; color: #ffffff; font-weight: bold; border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
+            td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+            .meta { background-color: #eff6ff; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <table>
+            <tr><td class="meta" colspan="8">SAP Consultant Co-Pilot — Cutover, Pre-Conversion &amp; Post-Conversion Runbook</td></tr>
+            <tr><td colspan="8"><strong>Title:</strong> ${escapeHtml(latestStructuredResult.title)} | <strong>Modules:</strong> ${escapeHtml(latestStructuredResult.module)} | <strong>Landscape:</strong> ${escapeHtml(latestStructuredResult.landscape)} | <strong>Exported:</strong> ${escapeHtml(new Date().toLocaleString())}</td></tr>
+            <tr><td colspan="8"></td></tr>
+            <thead>
+              <tr>
+                <th>Seq #</th>
+                <th>Lifecycle Stage</th>
+                <th>Phase / Gate Group</th>
+                <th>Gate Status</th>
+                <th>Module Sequence</th>
+                <th>Activity / Dependency Step</th>
+                <th>Exit Criteria (Done When)</th>
+                <th>Stop-Ship Blocker (Blocked If)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+              <tr><td colspan="8"></td></tr>
+              <tr><td class="meta" colspan="2">Handoff &amp; Rollback Summary</td><td colspan="6">${escapeHtml(latestStructuredResult.closure || "").replace(/\n/g, "<br/>")}</td></tr>
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([excelHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeTitle}_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      els.statusNote.textContent = "Exported Cutover, Pre-Conversion & Post-Conversion runbook to Excel (.xls).";
+    });
+
+    els.exportPdfBtn?.addEventListener("click", () => {
+      if (!latestStructuredResult) return;
+      const rows = buildStructuredExportRows();
+
+      const grouped = {};
+      rows.forEach(r => {
+        if (!grouped[r.stage]) grouped[r.stage] = [];
+        grouped[r.stage].push(r);
+      });
+
+      const stageBlocksHtml = Object.entries(grouped).map(([stageName, stageRows]) => `
+        <h2>${escapeHtml(stageName)}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px;">#</th>
+              <th style="width:88px;">Status</th>
+              <th style="width:170px;">Phase / Gate</th>
+              <th>Activity, Cross-Module Dependency &amp; Exit Criteria</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stageRows.map(r => `
+              <tr>
+                <td>${r.seq}</td>
+                <td><strong>${escapeHtml(r.status)}</strong></td>
+                <td>${escapeHtml(r.section)}</td>
+                <td>
+                  <div>${escapeHtml(r.activity)}</div>
+                  ${r.doneWhen ? `<div class="criteria"><strong>Done when:</strong> ${escapeHtml(r.doneWhen)}</div>` : ""}
+                  ${r.blockedIf ? `<div class="blocker"><strong>Blocked if:</strong> ${escapeHtml(r.blockedIf)}</div>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `).join("");
+
+      const printWin = window.open("", "_blank", "width=1024,height=800");
+      if (!printWin) {
+        els.statusNote.textContent = "Pop-up blocked — allow pop-ups in your browser to generate the PDF report.";
+        return;
+      }
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(latestStructuredResult.title)}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 24px; line-height: 1.45; }
+            .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 16px; }
+            .header h1 { margin: 0 0 6px; font-size: 19px; color: #1e3a8a; }
+            .meta { font-size: 12px; color: #475569; }
+            h2 { font-size: 14px; color: #1e3a8a; margin: 18px 0 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+            table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 14px; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th { background: #1e3a8a; color: #fff; text-align: left; padding: 6px 8px; border: 1px solid #94a3b8; }
+            td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+            .criteria { margin-top: 4px; color: #065f46; font-size: 11px; }
+            .blocker { margin-top: 2px; color: #991b1b; font-size: 11px; }
+            .summary-box { background: #f8fafc; border: 1px solid #94a3b8; border-radius: 6px; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; margin-top: 14px; }
+            @media print { body { margin: 12mm; } }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>${escapeHtml(latestStructuredResult.title)}</h1>
+            <div class="meta">
+              <strong>Sequenced Module Scope:</strong> ${escapeHtml(latestStructuredResult.module)} &nbsp;|&nbsp;
+              <strong>Target Landscape:</strong> ${escapeHtml(latestStructuredResult.landscape)} &nbsp;|&nbsp;
+              <strong>Generated:</strong> ${escapeHtml(new Date().toLocaleString())}
+            </div>
+          </div>
+          ${stageBlocksHtml}
+          <h2>PM Handoff, Risk &amp; Rollback Summary</h2>
+          <div class="summary-box">${escapeHtml(latestStructuredResult.closure || "")}</div>
+          <script>
+            window.onload = function() { setTimeout(function() { window.print(); }, 250); };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+      els.statusNote.textContent = "Opened print-ready PDF view — choose 'Save as PDF' in the print dialog.";
     });
 
     els.copyFullHandoffBtn?.addEventListener("click", async () => {
