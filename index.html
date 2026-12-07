@@ -714,6 +714,9 @@
         <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield E2E ERP Cutover</button>
         <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield ECC 6.0 &rarr; S/4HANA Cutover</button>
         <button type="button" class="pill" id="sampleSpddMockBtn">Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</button>
+        <button type="button" class="pill" id="sampleSpddMockBtn">Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</button>
+        <button type="button" class="pill" id="sampleGreenfieldApr2027Btn">Sample 3d: Big Bang Greenfield (1 Apr 2027, Apr-Mar FY)</button>
+        <button type="button" class="pill" id="sampleGreenfieldApr2027Btn">Sample 3d: Big Bang Greenfield (1 Apr 2027, Apr-Mar FY)</button>
       </div>
 
       <div class="row">
@@ -735,9 +738,20 @@
           </select>
         </div>
       </div>
-
       <div class="row">
         <div>
+          <label for="scheduleModeSelect">Cutover Schedule Mode (Dependency-Sequenced)</label>
+          <select id="scheduleModeSelect">
+            <option value="backward">Backward from Go-Live (T-Minus, Dependency-Sequenced)</option>
+            <option value="forward">Forward Dependency Sequence (Wave 1 -> Wave 5)</option>
+          </select>
+        </div>
+        <div>
+          <label for="goLiveDateInput">Target Go-Live Date (Optional for T-Minus Dates)</label>
+          <input id="goLiveDateInput" type="date" value="2027-04-01" />
+        </div>
+      </div>
+      <div class="row">
           <label for="landscapeSelect">Target SAP Landscape</label>
           <select id="landscapeSelect">
             <option value="">Not specified (Flag if missing)</option>
