@@ -1553,28 +1553,87 @@ RULES:
     }
 
     const ERP_MODULE_CATALOG = [
-      { code: "BASIS", label: "Basis / Tech & Transport", seq: 1, domain: "tech" },
-      { code: "MDG", label: "Master Data / BP & CVI", seq: 2, domain: "master" },
-      { code: "FI-GL", label: "General Ledger (FI-GL)", seq: 3, domain: "finance" },
-      { code: "CO", label: "Controlling & Material Ledger (CO/ML)", seq: 3, domain: "finance" },
-      { code: "IM", label: "Investment Management & AuC (IM)", seq: 3, domain: "finance" },
-      { code: "FI-AA", label: "Asset Accounting (FI-AA)", seq: 4, domain: "finance" },
-      { code: "FI-AP", label: "Accounts Payable (FI-AP)", seq: 4, domain: "finance" },
-      { code: "FI-AR", label: "Accounts Receivable (FI-AR)", seq: 4, domain: "finance" },
-      { code: "FI-CA", label: "Contract Accounting (FI-CA)", seq: 4, domain: "finance" },
-      { code: "FI-FM", label: "Funds Management (FI-FM)", seq: 4, domain: "finance" },
-      { code: "FI", label: "Financial Accounting (FI)", seq: 4, domain: "finance" },
-      { code: "MM", label: "Materials Management & Inventory (MM)", seq: 5, domain: "logistics" },
-      { code: "MM-IV", label: "Logistics Invoice Verification (MM-IV)", seq: 5, domain: "logistics" },
-      { code: "EWM", label: "Extended Warehouse Management (EWM)", seq: 6, domain: "logistics" },
-      { code: "PP", label: "Production Planning & Execution (PP)", seq: 6, domain: "logistics" },
-      { code: "QM", label: "Quality Management (QM)", seq: 6, domain: "logistics" },
-      { code: "PM", label: "Plant Maintenance / EAM (PM/EAM)", seq: 6, domain: "logistics" },
-      { code: "EAM", label: "Enterprise Asset Management (EAM)", seq: 6, domain: "logistics" },
-      { code: "SD", label: "Sales & Distribution (SD)", seq: 7, domain: "logistics" },
-      { code: "TM", label: "Transportation Management (TM)", seq: 7, domain: "logistics" },
-      { code: "BTP", label: "Integration / Interfaces (BTP/CPI/IDoc)", seq: 8, domain: "tech" }
-    ];
+  { code: "BASIS", label: "Basis / Tech & Transport", seq: 1, domain: "tech" },
+  { code: "MDG", label: "Master Data / BP & CVI", seq: 2, domain: "master" },
+  { code: "FI-GL", label: "General Ledger (FI-GL)", seq: 3, domain: "finance" },
+  { code: "CO", label: "Controlling & Material Ledger (CO/ML)", seq: 3, domain: "finance" },
+  { code: "IM", label: "Investment Management & AuC (IM)", seq: 3, domain: "finance" },
+  { code: "FI-FM", label: "Funds Management (FI-FM)", seq: 3.5, domain: "finance" },
+  { code: "FI-AA", label: "Asset Accounting (FI-AA)", seq: 4, domain: "finance" },
+  { code: "FI-AP", label: "Accounts Payable (FI-AP)", seq: 4, domain: "finance" },
+  { code: "FI-AR", label: "Accounts Receivable (FI-AR)", seq: 4, domain: "finance" },
+  { code: "FI-CA", label: "Contract Accounting (FI-CA)", seq: 4, domain: "finance" },
+  { code: "FI", label: "Financial Accounting (FI)", seq: 4.1, domain: "finance" },
+  { code: "FSCM", label: "FSCM Credit Management", seq: 4.2, domain: "finance" },
+  { code: "HCM", label: "Human Capital Management (HCM)", seq: 4.5, domain: "hr" },
+  { code: "PY", label: "Payroll (PY)", seq: 4.8, domain: "hr" },
+  { code: "MM", label: "Procurement & Inventory Management (MM)", seq: 5, domain: "logistics" },
+  { code: "MM-IV", label: "Logistics Invoice Verification (MM-IV)", seq: 5.2, domain: "logistics" },
+  { code: "SRM", label: "Supplier Relationship Management (SRM)", seq: 5.5, domain: "logistics" },
+  { code: "EWM", label: "Extended Warehouse Management (EWM)", seq: 6, domain: "logistics" },
+  { code: "PP", label: "Production Planning & Execution (PP)", seq: 6, domain: "logistics" },
+  { code: "QM", label: "Quality Management (QM)", seq: 6, domain: "logistics" },
+  { code: "EAM", label: "Enterprise Asset Management (EAM)", seq: 6, domain: "logistics" },
+  { code: "PM", label: "Plant Maintenance (PM)", seq: 6, domain: "logistics" },
+  { code: "SD", label: "Sales & Distribution (SD)", seq: 7, domain: "logistics" },
+  { code: "TM", label: "Transportation Management (TM)", seq: 7, domain: "logistics" },
+  { code: "BTP", label: "Integration / Interfaces (BTP/CPI/IDoc)", seq: 8, domain: "tech" }
+];
+
+// Phrase-only aliases: acronyms are handled by the catalog, never here.
+const SAP_MODULE_ALIASES = [
+  { code: "HCM", pattern: /\b(HUMAN\s+CAPITAL\s+MANAGEMENT|PERSONNEL\s+ADMINISTRATION|ORGANIZATIONAL\s+MANAGEMENT)\b/i },
+  { code: "PY", pattern: /\b(PAYROLL|OFF[-\s]?CYCLE|RETRO\s+PAY)\b/i },
+  { code: "FSCM", pattern: /\bCREDIT\s+MANAGEMENT\b/i },
+  { code: "IM", pattern: /\b(INVESTMENT\s+MANAGEMENT|ASSETS?\s+UNDER\s+CONSTRUCTION)\b/i },
+  { code: "FI-FM", pattern: /\b(FUNDS\s+MANAGEMENT|BUDGET\s+CONTROL)\b/i },
+  { code: "MM", pattern: /\b(MATERIALS?\s+MANAGEMENT|INVENTORY\s+MANAGEMENT|PROCUREMENT\s*&?\s*INVENTORY)\b/i },
+  { code: "SRM", pattern: /\bSUPPLIER\s+RELATIONSHIP\s+MANAGEMENT\b/i },
+  { code: "SD", pattern: /\b(SALES\s*&?\s*DISTRIBUTION|ORDER[-\s]?TO[-\s]?CASH)\b/i },
+  { code: "EAM", pattern: /\b(ENTERPRISE\s+ASSET\s+MANAGEMENT|PLANT\s+MAINTENANCE)\b/i },
+  { code: "PP", pattern: /\b(PRODUCTION\s+PLANNING|SHOP\s+FLOOR|MRP)\b/i }
+];
+
+const AMBIGUOUS_CODES = new Set(["PM"]); // "PM sign-off" = Project Manager, "10 pm" = time
+const STOP_TOKENS = new Set(["SAP", "HANA", "ECC", "BIG", "BANG", "FISCAL", "YEAR", "APR", "MARCH", "LIVE", "PLAN", "GO", "ERP", "TB"]);
+
+function extractScopeModules(rawText, effectiveModule) {
+  const modField = String(effectiveModule || "");
+  const text = String(rawText || "");
+  const modUpper = modField.toUpperCase();
+  const isFullErp = /\b(END[-\s]?TO[-\s]?END|E2E|FULL\s+ERP|ALL\s+MODULES|ENTIRE\s+ERP|CORE\s+ERP)\b/i.test(`${modField} ${text}`);
+  const matched = new Set();
+
+  // Catalog codes: module field (any case) or prompt (exact UPPERCASE only).
+  // Lookarounds stop "MM-IV" from also matching "MM" and "FI-GL" matching "FI".
+  for (const m of ERP_MODULE_CATALOG) {
+    const re = new RegExp(`(?<![\\w-])${m.code.replace(/-/g, "\\-")}(?![\\w-])`);
+    if (re.test(modUpper)) matched.add(m.code);
+    else if (!AMBIGUOUS_CODES.has(m.code) && re.test(text)) matched.add(m.code);
+  }
+  for (const a of SAP_MODULE_ALIASES) {
+    if (a.pattern.test(`${modField} ${text}`)) matched.add(a.code);
+  }
+
+  // Catch-all (PS, RE-FX, TRM, GRC, IBP...): module FIELD only, never free text.
+  const catalogCodes = new Set(ERP_MODULE_CATALOG.map(x => x.code));
+  modUpper.split(/[,;/\s]+/).forEach(tok => {
+    if (/^[A-Z]{2,4}(-[A-Z0-9]{1,4})?$/.test(tok) && !catalogCodes.has(tok) && !STOP_TOKENS.has(tok) && matched.size < 24) {
+      matched.add(tok);
+    }
+  });
+
+  if (isFullErp) {
+    ["BASIS", "MDG", "FI-GL", "CO", "FI-AA", "FI-AP", "FI-AR", "MM", "PP", "SD", "BTP"].forEach(c => matched.add(c));
+  }
+
+  if (matched.size) {
+    const seqOf = c => ERP_MODULE_CATALOG.find(x => x.code === c)?.seq ?? 7.9; // unknowns before BTP
+    return [...matched].sort((a, b) => seqOf(a) - seqOf(b)); // stable
+  }
+  const fallback = modField.trim();
+  return (!fallback || fallback === "SAP ERP / S/4HANA") ? ["FI-GL", "CO", "MM", "SD", "PP"] : [fallback];
+}
 
     function extractScopeModules(rawText, effectiveModule) {
       const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
