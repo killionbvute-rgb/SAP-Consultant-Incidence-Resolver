@@ -1635,26 +1635,6 @@ function extractScopeModules(rawText, effectiveModule) {
   return (!fallback || fallback === "SAP ERP / S/4HANA") ? ["FI-GL", "CO", "MM", "SD", "PP"] : [fallback];
 }
 
-    function extractScopeModules(rawText, effectiveModule) {
-      const upper = `${effectiveModule || ""} ${rawText || ""}`.toUpperCase();
-      const isFullErp = /\b(END[-\s]?TO[-\s]?END|E2E|FULL\s+ERP|ALL\s+MODULES|ENTIRE\s+ERP|CORE\s+ERP)\b/.test(upper);
-      const found = ERP_MODULE_CATALOG
-        .filter(m => new RegExp(`\\b${m.code.replace("-", "\\-")}\\b`).test(upper))
-        .map(m => m.code);
-
-      if (isFullErp) {
-        const coreE2E = ["BASIS", "MDG", "FI-GL", "CO", "FI-AA", "FI-AP", "FI-AR", "MM", "PP", "SD", "BTP"];
-        return [...new Set([...found, ...coreE2E])];
-      }
-
-      if (found.length) {
-        return [...new Set(found)];
-      }
-
-      const fallback = (effectiveModule || "").trim();
-      if (!fallback || fallback === "SAP ERP / S/4HANA") {
-        return ["FI-GL", "CO", "MM", "SD", "PP"];
-      }
       return [fallback];
     }
 
