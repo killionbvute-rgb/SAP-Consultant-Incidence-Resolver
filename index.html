@@ -714,9 +714,8 @@
         <button type="button" class="pill" id="sampleGreenfieldBtn">Sample 3a: Greenfield E2E ERP Cutover</button>
         <button type="button" class="pill" id="sampleBrownfieldBtn">Sample 3b: Brownfield ECC 6.0 &rarr; S/4HANA Cutover</button>
         <button type="button" class="pill" id="sampleSpddMockBtn">Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</button>
-        <button type="button" class="pill" id="sampleSpddMockBtn">Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</button>
         <button type="button" class="pill" id="sampleGreenfieldApr2027Btn">Sample 3d: Big Bang Greenfield (1 Apr 2027, Apr-Mar FY)</button>
-        </div>
+      </div>
 
       <div class="row">
         <div>
@@ -751,8 +750,8 @@
         </div>
       </div>
       <div class="row">
-          <label for="landscapeSelect">Target SAP Landscape</label>
         <div>
+          <label for="landscapeSelect">Target SAP Landscape</label>
           <select id="landscapeSelect">
             <option value="">Not specified (Flag if missing)</option>
             <option value="SAP S/4HANA On-Premise / Private Cloud">SAP S/4HANA On-Premise / Private Cloud</option>
@@ -982,14 +981,14 @@
 
         <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">How to Navigate the App Smoothly</h3>
         <ol style="font-size:13px; padding-left:20px; margin:0 0 12px;">
-          <li><strong>Start With a Sample or Your Own Scope:</strong> Click one of the four sample pills above the form (or <strong>Load Into App</strong> below) to see how inputs shape the output, or enter your own scenario in the text box.</li>
-          <li><strong>Set Workflow Mode &amp; Cutover Track:</strong> Use <code>Auto-Detect</code> for quick work or pick <code>Incident Triage</code>, <code>Guided Process</code>, or <code>Cutover Plan</code>—and select <code>Greenfield</code> or <code>Brownfield</code> when cutover applies.</li>
-          <li><strong>Set Target SAP Landscape &amp; Module / Component:</strong> Pick the target landscape so release-specific guidance is clear, and enter the module/component (e.g., <code>FI-AA</code>, <code>MM-IV / FI</code>, <code>FI-GL / FI-AP / FI-AR</code>).</li>
+          <li><strong>Start With a Sample or Your Own Scope:</strong> Click one of the six built-in sample pills above the form (or <strong>Load Into App</strong> below) to see how inputs shape the output, or enter your own scenario in the text box.</li>
+          <li><strong>Set Workflow Mode, Cutover Track &amp; Schedule Mode:</strong> Use <code>Auto-Detect</code> for quick work or pick <code>Incident Triage</code>, <code>Guided Process</code>, or <code>Cutover Plan</code>—select <code>Greenfield</code> or <code>Brownfield</code>, choose <code>Backward from Go-Live (T-Minus)</code> or <code>Forward Dependency Sequence</code> (both strictly dependency-sequenced), and set an optional Target Go-Live Date.</li>
+          <li><strong>Set Target SAP Landscape &amp; Module / Component:</strong> Pick the target landscape so release-specific guidance is clear, and enter the module/component (e.g., <code>FI-AA</code>, <code>HCM, PY, FSCM</code>, <code>MM-IV / FI</code>, or <code>FI-GL / FI-AP / FI-AR</code>).</li>
           <li><strong>Choose Synthesis Mode &amp; Generate:</strong> Pick how you want the response framed, click <strong>Generate Co-Pilot Guidance</strong>, and update gate statuses (<strong>Pass / Block / Reset</strong>) as work progresses.</li>
-          <li><strong>Drill Down &amp; Share Handoffs:</strong> Ask targeted follow-ups in the bottom <strong>Drill Down</strong> bar (collected on the left), then copy <strong>Copy Closure</strong> for quick updates or <strong>Copy Full Handoff</strong> for PM/CAB packets.</li>
+          <li><strong>Drill Down, Export &amp; Share Handoffs:</strong> Ask targeted follow-ups in the bottom <strong>Drill Down</strong> bar (collected on the left), export structured <strong>Excel (.xls)</strong> or <strong>PDF</strong> runbooks, or use <strong>Copy Closure</strong> / <strong>Copy Full Handoff</strong> for PM/CAB packets.</li>
         </ol>
 
-        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">The 4 Built-In Samples</h3>
+        <h3 style="font-size:14px; color:#93c5fd; margin:12px 0 6px;">The 6 Built-In Samples</h3>
         <table class="guide-table">
           <thead>
             <tr>
@@ -1023,6 +1022,18 @@
               <td>System conversion cutover from SAP ECC 6.0 to S/4HANA with readiness, migration monitor, and conversion steps.</td>
               <td><strong>Consultant:</strong> Readiness/simplification checks, conversion execution, migration monitor triage, and rollback/number-range safety.<br/><strong>PM:</strong> Visibility into conversion blockers, cutover contingency, and go-live sign-off.</td>
               <td><button type="button" class="guide-try-btn" data-guide-load="sampleBrownfieldBtn">Load Into App</button></td>
+            </tr>
+            <tr>
+              <td><strong>Sample 3c: First-Timer SPDD/SPAU &amp; 72h Mock Cutover</strong></td>
+              <td>First-timer developer DDIC/Repository adjustment guide plus Basis PROD Sandbox &amp; 2–3 mock rehearsals for a 72-hour freeze window.</td>
+              <td><strong>Consultant / Dev / Basis:</strong> Client <code>000</code> SPDD/SPAU transport capture &amp; SUM downtime tuning.<br/><strong>PM:</strong> Hour-by-hour freeze-window confidence and go/no-go rollback checkpoints.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleSpddMockBtn">Load Into App</button></td>
+            </tr>
+            <tr>
+              <td><strong>Sample 3d: Big Bang Greenfield (1 Apr 2027, Apr–Mar FY)</strong></td>
+              <td>Full-scope Big Bang Greenfield cutover targeting <code>2027-04-01</code> on an April–March fiscal year with backward T-minus scheduling across Finance, HR/Payroll, Logistics &amp; BTP.</td>
+              <td><strong>Consultant:</strong> Dated T-minus milestones (<code>T-60d</code> to <code>T+1d</code>), Apr–Mar fiscal variant/period readiness, and cross-module tie-outs.<br/><strong>PM:</strong> Backward-scheduled critical path anchored to Go-Live Date with full dependency sequence preserved.</td>
+              <td><button type="button" class="guide-try-btn" data-guide-load="sampleGreenfieldApr2027Btn">Load Into App</button></td>
             </tr>
           </tbody>
         </table>
@@ -1092,6 +1103,30 @@
             </tr>
           </tbody>
         </table>
+
+        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Cutover Schedule Mode &amp; Target Go-Live Date</h3>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">Both schedule modes enforce strict cross-module dependency order (Tech/Org &rarr; Master Data &rarr; Logistics Cut-Off &rarr; Financial Tie-Out &rarr; Interfaces &amp; Sign-Off) while controlling how milestones and dates are presented.</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>Schedule Option</th>
+              <th>How It Schedules &amp; Labels Waves</th>
+              <th>Fiscal Year &amp; Target Date Handling</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Backward from Go-Live (T-Minus, Dependency-Sequenced)</strong></td>
+              <td>Anchors every dependency wave to T-minus checkpoints (<code>T-60d</code>, <code>T-30d</code>, <code>T-14d</code>, <code>T-72h</code>, <code>T-48h</code>, <code>T-0</code>, <code>T+1d</code>) so teams work backward from Go-Live without breaking prerequisite order.</td>
+              <td>When <strong>Target Go-Live Date</strong> is set (e.g., <code>2027-04-01</code>), exact calendar dates are calculated beside each T-minus checkpoint, and <code>Apr–Mar</code> fiscal year cues automatically highlight OB29/OB52/MMPV Period 01 &amp; prior-year close checks.</td>
+            </tr>
+            <tr>
+              <td><strong>Forward Dependency Sequence (Wave 1 &rarr; Wave 5)</strong></td>
+              <td>Presents the plan sequentially from Wave 1 through Wave 5 and Gates 1–5 starting from cutover kickoff.</td>
+              <td>Best for early scoping or rolling cutovers where the exact Go-Live calendar date is not yet locked.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <!-- TAB 3: TARGET SAP LANDSCAPE & MODULE / COMPONENT -->
@@ -1129,8 +1164,8 @@
           </tbody>
         </table>
 
-        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Module / Component Field</h3>
-        <p style="font-size:13px; margin:0;">Enter one or more modules or components (for example, <code>FI-AA</code>, <code>FI-GL</code>, <code>FI-AP</code>, <code>FI-AR</code>, <code>FI-CA</code>, <code>FI-FM</code>, <code>MM-IV</code>, or <code>CO</code>). This narrows the domain context, tailors examples and guardrails to the right functional area, and surfaces matching entries saved in your <strong>Verified KB</strong>.</p>
+        <h3 style="font-size:14px; color:#93c5fd; margin:14px 0 6px;">Module / Component Field (Deterministic ERP Sequencing)</h3>
+        <p style="font-size:13px; margin:0;">Enter one or more modules or components—including Finance (<code>FI-GL</code>, <code>CO</code>, <code>IM</code>, <code>FI-FM</code>, <code>FI-AA</code>, <code>FI-AP</code>, <code>FI-AR</code>, <code>FI-CA</code>, <code>FSCM</code>), HR/Payroll (<code>HCM</code>, <code>PY</code>), Logistics (<code>MM</code>, <code>MM-IV</code>, <code>SRM</code>, <code>EWM</code>, <code>PP</code>, <code>QM</code>, <code>EAM</code>, <code>PM</code>, <code>SD</code>, <code>TM</code>), or Tech/Integration (<code>BASIS</code>, <code>MDG</code>, <code>BTP</code>). The engine deduplicates codes, resolves natural-language phrases, orders workstreams in true ERP dependency sequence, and surfaces matching entries in your <strong>Verified KB</strong>.</p>
       </div>
 
       <!-- TAB 4: SYNTHESIS MODE & DRILL-DOWN -->
@@ -1168,7 +1203,7 @@
         <ul style="font-size:13px; padding-left:20px; margin:0;">
           <li><strong>Ask Targeted Follow-Ups:</strong> After generating a plan, use the <strong>Drill Down</strong> input at the bottom of the right panel to zoom into a specific gate, rollback contingency, reconciliation check, or PM sign-off question.</li>
           <li><strong>Keep the Main Plan Clean:</strong> Drill-down responses collect in <strong>Drill-Down &amp; Deep-Dive Notes</strong> on the left so your primary gate checklist on the right stays easy to scan (and you can click <strong>Clear</strong> on that panel anytime).</li>
-          <li><strong>Update Gates &amp; Export:</strong> Mark gates <strong>Pass</strong>, <strong>Block</strong>, or <strong>Reset</strong> as you go, then use <strong>Copy Closure</strong> for quick ticket/status updates or <strong>Copy Full Handoff</strong> to share gates, statuses, drill-down notes, and closure details with your team or PM.</li>
+          <li><strong>Update Gates &amp; Export:</strong> Mark gates <strong>Pass</strong>, <strong>Block</strong>, or <strong>Reset</strong> as you go, export structured <strong>Excel (.xls)</strong> or formatted <strong>PDF</strong> runbooks (preserving T-minus dates, lifecycle stages, exit criteria, and drill-down notes), or use <strong>Copy Closure</strong> / <strong>Copy Full Handoff</strong> for PM/CAB packets.</li>
         </ul>
       </div>
 
@@ -1340,6 +1375,8 @@ RULES:
     const els = {
       modeSelect: document.getElementById("modeSelect"),
       cutoverTrackSelect: document.getElementById("cutoverTrackSelect"),
+      scheduleModeSelect: document.getElementById("scheduleModeSelect"),
+      goLiveDateInput: document.getElementById("goLiveDateInput"),
       landscapeSelect: document.getElementById("landscapeSelect"),
       moduleInput: document.getElementById("moduleInput"),
       sourceHintSelect: document.getElementById("sourceHintSelect"),
@@ -1357,6 +1394,7 @@ RULES:
       sampleGreenfieldBtn: document.getElementById("sampleGreenfieldBtn"),
       sampleBrownfieldBtn: document.getElementById("sampleBrownfieldBtn"),
       sampleSpddMockBtn: document.getElementById("sampleSpddMockBtn"),
+      sampleGreenfieldApr2027Btn: document.getElementById("sampleGreenfieldApr2027Btn"),
       saveKbBtn: document.getElementById("saveKbBtn"),
       exportExcelBtn: document.getElementById("exportExcelBtn"),
       exportPdfBtn: document.getElementById("exportPdfBtn"),
@@ -1635,35 +1673,78 @@ function extractScopeModules(rawText, effectiveModule) {
   return (!fallback || fallback === "SAP ERP / S/4HANA") ? ["FI-GL", "CO", "MM", "SD", "PP"] : [fallback];
 }
 
-      return [fallback];
+
+    function formatTMinusMilestone(offsetSpec, goLiveDateStr) {
+      if (!goLiveDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(goLiveDateStr)) {
+        return offsetSpec;
+      }
+      const [y, m, d] = goLiveDateStr.split("-").map(Number);
+      const base = new Date(Date.UTC(y, m - 1, d));
+      const dayMatch = /^T([+-]\d+)d$/i.exec(offsetSpec);
+      const hourMatch = /^T([+-]\d+)h$/i.exec(offsetSpec);
+      if (offsetSpec.toUpperCase() === "T-0") {
+        return `T-0 (${goLiveDateStr})`;
+      }
+      if (dayMatch) {
+        base.setUTCDate(base.getUTCDate() + parseInt(dayMatch[1], 10));
+        return `${offsetSpec} (${base.toISOString().slice(0, 10)})`;
+      }
+      if (hourMatch) {
+        const hrs = parseInt(hourMatch[1], 10);
+        base.setUTCHours(base.getUTCHours() + hrs);
+        return `${offsetSpec} (${base.toISOString().slice(0, 10)})`;
+      }
+      return offsetSpec;
     }
 
-    function buildCrossModuleDependencyChain(scopeModules, track) {
+    function detectFiscalYearContext(rawText, goLiveDateStr) {
+      const lower = String(rawText || "").toLowerCase();
+      const isAprMar = /apr(il)?\s*[-–to/]+\s*mar(ch)?/i.test(lower) || (goLiveDateStr && goLiveDateStr.endsWith("-04-01"));
+      if (!isAprMar) return null;
+      const yearLabel = goLiveDateStr ? `FY ${goLiveDateStr.slice(0, 4)}/${String(Number(goLiveDateStr.slice(0, 4)) + 1).slice(-2)}` : "Apr–Mar Fiscal Year";
+      return {
+        label: `Apr–Mar Fiscal Year (${yearLabel})`,
+        guidance: `Apr–Mar Fiscal Year Governance (${yearLabel}): Verify OB29 fiscal year variant (V3 / custom Apr–Mar variant), ensure prior fiscal year (Period 12 / special periods 13–16) is reconciled & closed in legacy while Period 01 (April) is opened in OB52 & MMPV, and align year-dependent number ranges (OBH1/OBH2, FBN1, SNRO).`
+      };
+    }
+
+    function buildCrossModuleDependencyChain(scopeModules, track, scheduleMode = "backward", goLiveDate = "") {
       const upperSet = new Set(scopeModules.map(m => m.toUpperCase()));
-      const hasFinance = [...upperSet].some(m => m.startsWith("FI") || m === "CO" || m === "SAP ERP / S/4HANA");
-      const hasLogistics = [...upperSet].some(m => ["MM", "MM-IV", "SD", "PP", "EWM", "TM", "PM", "EAM", "QM"].includes(m));
+      const hasFinance = [...upperSet].some(m => m.startsWith("FI") || m === "CO" || m === "FSCM" || m === "IM" || m === "SAP ERP / S/4HANA");
+      const hasHr = [...upperSet].some(m => ["HCM", "PY"].includes(m));
+      const hasLogistics = [...upperSet].some(m => ["MM", "MM-IV", "SRM", "SD", "PP", "EWM", "TM", "PM", "EAM", "QM"].includes(m));
       const isBrownfield = track === "brownfield";
+      const isBackward = scheduleMode === "backward";
+
+      const p1 = isBackward ? `${formatTMinusMilestone("T-60d", goLiveDate)} -> ${formatTMinusMilestone("T-30d", goLiveDate)} | ` : "";
+      const p2 = isBackward ? `${formatTMinusMilestone("T-30d", goLiveDate)} -> ${formatTMinusMilestone("T-14d", goLiveDate)} | ` : "";
+      const p3 = isBackward ? `${formatTMinusMilestone("T-72h", goLiveDate)} -> ${formatTMinusMilestone("T-48h", goLiveDate)} | ` : "";
+      const p4 = isBackward ? `${formatTMinusMilestone("T-48h", goLiveDate)} -> ${formatTMinusMilestone("T-0", goLiveDate)} | ` : "";
+      const p5 = isBackward ? `${formatTMinusMilestone("T-0", goLiveDate)} -> ${formatTMinusMilestone("T+1d", goLiveDate)} | ` : "";
+
+      const hrClause = hasHr ? " + HCM/PY org units, employee master & off-cycle/payroll cut-off balances" : "";
 
       const wave1 = isBrownfield
-        ? "Wave 1 [Tech, Basis & Readiness Lock]: Freeze transports & batch jobs (SM37), drain interface/IDoc queues (SM58/BD87), verify pre-conversion ECC 6.0 backup, and confirm /SDF/RC_START_CHECK & ATC/CVI readiness."
-        : "Wave 1 [Org, Calendar & Control Foundation]: Lock target config/transports, verify fiscal year & OBBO/OB52 posting periods + MMPV material periods, validate number ranges (FBN1/SNRO/MMNR), and apply temporary pre-migration toggles.";
+        ? `${p1}Wave 1 [Tech, Basis & Readiness Lock]: Freeze transports & batch jobs (SM37), drain interface/IDoc queues (SM58/BD87), verify pre-conversion ECC 6.0 backup, and confirm /SDF/RC_START_CHECK & ATC/CVI readiness.`
+        : `${p1}Wave 1 [Org, Calendar & Control Foundation]: Lock target config/transports, verify fiscal year & OB29/OBBO/OB52 posting periods + MMPV material periods, validate number ranges (FBN1/SNRO/MMNR), and apply temporary pre-migration toggles.`;
       const wave2 = isBrownfield
-        ? "Wave 2 [Master Data, BP/CVI & Simplification Alignment]: Confirm Customer-Vendor Integration (CVI) Business Partner sync, Investment Management (IM) & incomplete Assets under Construction (AuC) / investment measure / WBS / order alignment, Material Ledger (ML) & Asset Accounting (FI-AA) pre-conversion consistency, and master data integrity before SUM downtime."
-        : "Wave 2 [Master Data & Organizational Dependency Loads]: Load master data in strict parent-child order — Chart of Accounts/Cost & Profit Centers -> Business Partners (Customers/Vendors) -> Material Masters (MM01) & BOMs/Routings/Work Centers -> Fixed Asset Masters (AS01).";
+        ? `${p2}Wave 2 [Master Data, BP/CVI & Simplification Alignment]: Confirm Customer-Vendor Integration (CVI) Business Partner sync${hrClause}, Investment Management (IM) & incomplete Assets under Construction (AuC) / investment measure alignment, Material Ledger (ML) & Asset Accounting (FI-AA) pre-conversion consistency, and master data integrity before SUM downtime.`
+        : `${p2}Wave 2 [Master Data & Organizational Dependency Loads]: Load master data in strict parent-child order — Chart of Accounts/Cost & Profit Centers -> Business Partners (Customers/Vendors)${hrClause} -> Material Masters (MM01) & BOMs/Routings/Work Centers -> Fixed Asset Masters (AS01).`;
       const wave3 = hasLogistics
         ? (isBrownfield
-            ? "Wave 3 [Logistics Cut-Off & Open Operational Documents (MM/SD/PP/EWM)]: Freeze goods movements, open POs, open sales orders/deliveries, production/maintenance orders, and warehouse tasks; capture physical/book stock and WIP baselines prior to conversion."
-            : "Wave 3 [Logistics Cut-Off & Open Operational Balances (MM/SD/PP/EWM)]: Cut off legacy procurement, production, warehouse, and order-to-cash transactions; load initial inventory balances (561/migration object), open POs, open SOs/deliveries, and open production/maintenance orders.")
-        : "Wave 3 [Subledger & Operational Cut-Off]: Freeze upstream operational feeds and lock open subledger items at cut-off timestamp.";
+            ? `${p3}Wave 3 [Logistics Cut-Off & Open Operational Documents (MM/SD/PP/EWM/EAM)]: Freeze goods movements, open POs, open sales orders/deliveries, production/maintenance orders, and warehouse tasks; capture physical/book stock and WIP baselines prior to conversion.`
+            : `${p3}Wave 3 [Logistics Cut-Off & Open Operational Balances (MM/SD/PP/EWM/EAM)]: Cut off legacy procurement, production, maintenance, warehouse, and order-to-cash transactions; load initial inventory balances (561/migration object), open POs, open SOs/deliveries, and open production/maintenance orders.`)
+        : `${p3}Wave 3 [Subledger & Operational Cut-Off]: Freeze upstream operational feeds and lock open subledger items${hrClause} at cut-off timestamp.`;
       const wave4 = hasFinance
         ? (isBrownfield
-            ? "Wave 4 [SUM Conversion, Finance Migration & Cross-Module Tie-Out]: Execute SUM conversion + SPDD/SPAU, run FINS_MIG_STATUS / ACDOCA & Asset/IM AuC/ML data migration steps, and reconcile FI-GL/ACDOCA, IM incomplete AuC & settlement balances, FI-AP/AR/AA subledgers, and MM inventory valuation against pre-conversion ECC 6.0 baselines."
-            : "Wave 4 [Financial Cutover & Cross-Module Reconciliation (FI/CO/Subledgers)]: Load open AP/AR items, incomplete AuC / IM measure balances, asset values, and Trial Balance (TB); reconcile MM stock value to FI-GL inventory accounts, IM AuC/settlement balances & subledgers (AP/AR/AA) to GL control accounts, and re-enable temporary migration bypasses.")
-        : "Wave 4 [Cross-Module Operational Reconciliation]: Reconcile migrated open orders, stock quantities, and master counts across modules against legacy cut-off extracts.";
-      const wave5 = "Wave 5 [Interfaces, Batch Schedules & Go-Live Sign-Off]: Re-connect BTP/CPI/IDoc interfaces, release scheduled background jobs in dependency sequence, confirm rollback/re-entry criteria, and obtain PM & Workstream Lead sign-off.";
+            ? `${p4}Wave 4 [SUM Conversion, Finance Migration & Cross-Module Tie-Out]: Execute SUM conversion + SPDD/SPAU, run FINS_MIG_STATUS / ACDOCA & Asset/IM AuC/ML data migration steps, and reconcile FI-GL/ACDOCA, IM incomplete AuC & settlement balances, FI-AP/AR/AA/FSCM subledgers, and MM inventory valuation against pre-conversion ECC 6.0 baselines.`
+            : `${p4}Wave 4 [Financial Cutover & Cross-Module Reconciliation (FI/CO/Subledgers)]: Load open AP/AR items, incomplete AuC / IM measure balances, asset values, and Trial Balance (TB); reconcile MM stock value to FI-GL inventory accounts, IM AuC/settlement balances & subledgers (AP/AR/AA/FSCM) to GL control accounts, and re-enable temporary migration bypasses.`)
+        : `${p4}Wave 4 [Cross-Module Operational Reconciliation]: Reconcile migrated open orders, stock quantities, and master counts across modules against legacy cut-off extracts.`;
+      const wave5 = `${p5}Wave 5 [Interfaces, Batch Schedules & Go-Live Sign-Off]: Re-connect BTP/CPI/IDoc interfaces, release scheduled background jobs in dependency sequence, confirm rollback/re-entry criteria, and obtain PM & Workstream Lead sign-off.`;
 
       return {
         hasFinance,
+        hasHr,
         hasLogistics,
         waves: [wave1, wave2, wave3, wave4, wave5]
       };
@@ -2382,13 +2463,17 @@ function extractScopeModules(rawText, effectiveModule) {
       ];
     }
 
-    function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches, track) {
+    function buildCutoverOutput(landscape, mod, rawText, sig, isS4, isEcc, obj, kbMatches, track, scheduleMode = "backward", goLiveDate = "") {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before cutover)";
       const scopeModules = extractScopeModules(rawText, mod);
       const modSummary = scopeModules.join(" -> ");
       const hasDriftWarning = !landscape;
       const objLabel = obj?.label || `${modSummary} Scope`;
-      const depChain = buildCrossModuleDependencyChain(scopeModules, track);
+      const depChain = buildCrossModuleDependencyChain(scopeModules, track, scheduleMode, goLiveDate);
+      const fyCtx = detectFiscalYearContext(rawText, goLiveDate);
+      const scheduleLabel = scheduleMode === "backward"
+        ? `Backward from Go-Live (T-Minus, Dependency-Sequenced)${goLiveDate ? ` · Target Go-Live: ${goLiveDate}` : ""}`
+        : `Forward Dependency Sequence (Wave 1 -> Wave 5)${goLiveDate ? ` · Target Go-Live: ${goLiveDate}` : ""}`;
 
       const sections = track === "brownfield"
         ? [
@@ -2399,6 +2484,7 @@ function extractScopeModules(rawText, effectiveModule) {
             {
               heading: "Pre-Conversion Activities (Sandbox Mocks, Developer Prep & Functional Readiness)",
               items: [
+                ...(fyCtx ? [`0. ${fyCtx.guidance}`] : []),
                 "1. Basis PROD Sandbox & 2–3 Mock Conversions (72-Hour Freeze Rehearsal): Basis builds an isolated PROD-cloned Sandbox and executes 2–3 timed Mock Conversions—discovering blockers and capturing SPDD/SPAU transports in Mock 1, injecting transports & tuning SUM parallelism in Mock 2, and proving end-to-end completion inside the 72-hour freeze window in Mock 3 with explicit hour-by-hour checkpoints (including post-SUM SGEN, FINS_MIG_STATUS & reconciliation).",
                 "2. System, Add-On & Simplification Readiness (Maintenance Planner & /SDF/RC_START_CHECK): Generate Maintenance Planner stack XML, verify add-on compatibility, and run /SDF/RC_START_CHECK in client 000 to clear all return-code 7 conversion blockers.",
                 "3. Developer Custom Code & First-Timer SPDD/SPAU Preparation: Run ABAP Test Cockpit (ATC) against the S/4HANA simplification database, remediate custom Z-code, and stage captured SPDD (DDIC tables/appends, executed during SUM downtime in client 000) & SPAU (ABAP code/screens/forms, executed post-SUM in client 000) transports from Mock 1 for automatic SUM injection.",
@@ -2437,7 +2523,8 @@ function extractScopeModules(rawText, effectiveModule) {
             {
               heading: "Pre-Cutover Preparation & Control Enablement",
               items: [
-                `1. Configuration Freeze, Periods & Number Ranges (${modSummary}): Freeze customizing transports, verify fiscal year & OBBO/OB52 + MMPV posting periods, and validate document/master number ranges (FBN1 / SNRO / MMNR).`,
+                ...(fyCtx ? [`0. ${fyCtx.guidance}`] : []),
+                `1. Configuration Freeze, Periods & Number Ranges (${modSummary}): Freeze customizing transports, verify fiscal year & OB29/OBBO/OB52 + MMPV posting periods, and validate document/master number ranges (FBN1 / SNRO / MMNR).`,
                 "2. Investment Management (IM) & Incomplete AuC Cutover Disposition: Audit open investment measures (WBS/orders) and Assets under Construction (AuC); settle eligible items prior to cut-off vs. tag open items as incomplete AuC, lock line-item vs. summary settlement rules and capital vs. expense cost splits, track open commitments, and reconcile IM/AuC to FI-AA and GL.",
                 "3. Pre-Migration Control Toggles & Re-Enablement Plan: Apply temporary migration settings (such as workflow/commitment/credit/ATP bypasses where approved), test on a pilot batch in QA, and document mandatory re-enablement checks.",
                 "4. Legacy Cut-Off & Baseline Extraction: Freeze legacy postings and external interfaces at cut-off timestamp, extracting reconciled baselines for master counts, inventory quantities/values, open POs/SOs/work orders, incomplete AuC / IM balances, open AP/AR/AA items, and Trial Balance (TB)."
@@ -2466,6 +2553,8 @@ function extractScopeModules(rawText, effectiveModule) {
       return {
         mode: "cutover",
         cutoverTrack: track,
+        scheduleMode,
+        goLiveDate: goLiveDate || "",
         title: `End-to-End ERP Cutover Plan (${trackLabel}) — ${modSummary}`,
         module: modSummary,
         landscape: effectiveLandscape,
@@ -2473,6 +2562,7 @@ function extractScopeModules(rawText, effectiveModule) {
         sections,
         closure: [
           `Cutover Track: ${trackLabel}`,
+          `Schedule Mode: ${scheduleLabel}${fyCtx ? ` · ${fyCtx.label}` : ""}`,
           `Sequenced Scope: ${sig.primarySymptom} (${modSummary}) · Landscape: ${effectiveLandscape}`,
           track === "brownfield"
             ? "Key Risk: Unresolved /SDF/RC_START_CHECK, CVI BP sync, or FINS_MIG_STATUS blockers, or cross-module stock/subledger/ACDOCA variance."
@@ -2655,7 +2745,7 @@ function extractScopeModules(rawText, effectiveModule) {
     }
 
     function isRollbackOrRestoreRequest(lower) {
-      return / (rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback) /i.test(lower);
+      return /\b(rollback|roll\s*back|revert|restore\s+ecc|back\s+to\s+ecc|conversion\s+rollback)\b/i.test(lower);
     }
 
     function buildRollbackWalkthrough(ctx) {
@@ -2712,7 +2802,7 @@ function extractScopeModules(rawText, effectiveModule) {
     }
 
     function isPreMigrationRequest(lower) {
-      return / (pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment) /i.test(lower);
+      return /\b(pre-?migration|before\s+(data\s+)?migration|enable\s+(transaction\s+)?data\s+migration|prepare\s+for\s+migration|migration\s+readiness|deactivate\s+workflow|deactive\s+workflow|deactive\s+funds\s+management|deactivate\s+funds\s+management|commitment)\b/i.test(lower);
     }
 
     function buildPreMigrationWalkthrough(ctx) {
@@ -2770,7 +2860,7 @@ function extractScopeModules(rawText, effectiveModule) {
       };
     }
 
-    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrackPref = "auto") {
+    function buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrackPref = "auto", scheduleMode = "backward", goLiveDate = "") {
       const effectiveLandscape = landscape || "Landscape not selected (verify S/4HANA vs. ECC release before applying fixes)";
       const effectiveModule = (mod || "").trim() || (mode === "process" ? "FI-AA" : "SAP ERP / S/4HANA");
       const hasDriftWarning = !landscape;
@@ -2787,7 +2877,7 @@ function extractScopeModules(rawText, effectiveModule) {
       if (mode === "cutover") {
         const track = detectCutoverTrack(rawText, cutoverTrackPref, effectiveLandscape);
         const { obj } = resolveIntentAndObject(ctx);
-        return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches, track);
+        return buildCutoverOutput(landscape, effectiveModule, rawText, sig, isS4, isEcc, obj, kbMatches, track, scheduleMode, goLiveDate);
       }
 
       if (isRollbackOrRestoreRequest(lower)) {
@@ -2988,7 +3078,7 @@ function extractScopeModules(rawText, effectiveModule) {
       };
     }
 
-    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, priorContext = null, cutoverTrack = "auto") {
+    async function callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, priorContext = null, cutoverTrack = "auto", scheduleMode = "backward", goLiveDate = "") {
       const apiKey = (localStorage.getItem(STORAGE_API_KEY) || "").trim();
       if (!apiKey) return null;
 
@@ -3004,6 +3094,8 @@ Sections: ${JSON.stringify(priorContext.sections)}
       const userPrompt = [
         `Mode: ${mode}`,
         mode === "cutover" ? `Cutover Track: ${cutoverTrack}` : "",
+        mode === "cutover" ? `Schedule Mode: ${scheduleMode === "backward" ? "Backward from Go-Live (T-Minus, Dependency-Sequenced)" : "Forward Dependency Sequence (Wave 1 -> Wave 5)"}` : "",
+        mode === "cutover" && goLiveDate ? `Target Go-Live Date: ${goLiveDate}` : "",
         `Target Landscape: ${landscape || "Not specified"}`,
         `Module/Component: ${mod || "Not specified"}`,
         `Synthesis Mode: ${sourceHint}`,
@@ -3079,6 +3171,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
           inputs: {
             mode: els.modeSelect?.value || "auto",
             cutoverTrack: els.cutoverTrackSelect?.value || "auto",
+            scheduleMode: els.scheduleModeSelect?.value || "backward",
+            goLiveDate: els.goLiveDateInput?.value || "",
             landscape: els.landscapeSelect?.value || "",
             module: els.moduleInput?.value || "",
             sourceHint: els.sourceHintSelect?.value || "Direct Synthesis (No External Docs Needed)",
@@ -3103,6 +3197,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
         if (saved?.inputs) {
           if (els.modeSelect) els.modeSelect.value = saved.inputs.mode || "auto";
           if (els.cutoverTrackSelect) els.cutoverTrackSelect.value = saved.inputs.cutoverTrack || "auto";
+          if (els.scheduleModeSelect) els.scheduleModeSelect.value = saved.inputs.scheduleMode || "backward";
+          if (els.goLiveDateInput && saved.inputs.goLiveDate !== undefined) els.goLiveDateInput.value = saved.inputs.goLiveDate;
           if (els.landscapeSelect) els.landscapeSelect.value = saved.inputs.landscape || "";
           if (els.moduleInput) els.moduleInput.value = saved.inputs.module || "";
           if (els.sourceHintSelect) els.sourceHintSelect.value = saved.inputs.sourceHint || "Direct Synthesis (No External Docs Needed)";
@@ -3354,6 +3450,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
       drillDownHistory = [];
       if (els.modeSelect) els.modeSelect.value = "auto";
       if (els.cutoverTrackSelect) els.cutoverTrackSelect.value = "auto";
+      if (els.scheduleModeSelect) els.scheduleModeSelect.value = "backward";
+      if (els.goLiveDateInput) els.goLiveDateInput.value = "2027-04-01";
       if (els.landscapeSelect) els.landscapeSelect.value = "";
       if (els.moduleInput) els.moduleInput.value = "";
       if (els.sourceHintSelect) els.sourceHintSelect.value = "Direct Synthesis (No External Docs Needed)";
@@ -3376,7 +3474,7 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
       els.statusNote.textContent = "Started clean session.";
     });
 
-    [els.modeSelect, els.cutoverTrackSelect, els.landscapeSelect, els.moduleInput, els.sourceHintSelect, els.promptInput].forEach(el => {
+    [els.modeSelect, els.cutoverTrackSelect, els.scheduleModeSelect, els.goLiveDateInput, els.landscapeSelect, els.moduleInput, els.sourceHintSelect, els.promptInput].forEach(el => {
       el?.addEventListener("change", persistSessionState);
     });
 
@@ -3397,6 +3495,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
 
       const mode = detectMode(rawText, els.modeSelect.value);
       const cutoverTrack = els.cutoverTrackSelect.value;
+      const scheduleMode = els.scheduleModeSelect?.value || "backward";
+      const goLiveDate = els.goLiveDateInput?.value || "";
       const landscape = els.landscapeSelect.value;
       const mod = els.moduleInput.value;
       const sourceHint = els.sourceHintSelect.value;
@@ -3405,21 +3505,21 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
       els.statusNote.textContent = "Synthesizing gate-driven guidance...";
 
       try {
-        const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, null, cutoverTrack);
+        const liveResult = await callGeminiIfConfigured(mode, landscape, mod, sourceHint, rawText, null, cutoverTrack, scheduleMode, goLiveDate);
         if (liveResult) {
           if (mode === "cutover" && !liveResult.cutoverTrack) {
             liveResult.cutoverTrack = detectCutoverTrack(rawText, cutoverTrack, landscape);
           }
-          renderResult(liveResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
+          renderResult(liveResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack, scheduleMode, goLiveDate });
           els.statusNote.textContent = "Synthesized directly via Gemini API.";
         } else {
-          const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
-          renderResult(simResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
+          const simResult = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack, scheduleMode, goLiveDate);
+          renderResult(simResult, { mode, landscape, mod, sourceHint, rawText, cutoverTrack, scheduleMode, goLiveDate });
           els.statusNote.textContent = "Synthesized via built-in Gate-Driven Intent × Object engine.";
         }
       } catch (err) {
-        const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack);
-        renderResult(fallback, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
+        const fallback = buildSimulatedOutput(mode, landscape, mod, sourceHint, rawText, cutoverTrack, scheduleMode, goLiveDate);
+        renderResult(fallback, { mode, landscape, mod, sourceHint, rawText, cutoverTrack, scheduleMode, goLiveDate });
         els.statusNote.textContent = `Live API fallback (${err.message}). Showing synthesized engine output.`;
       } finally {
         if (!isPaidUser() && latestStructuredResult) {
@@ -3436,6 +3536,8 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
       const base = latestContext || {
         mode: latestStructuredResult.mode,
         cutoverTrack: latestStructuredResult.cutoverTrack || els.cutoverTrackSelect.value,
+        scheduleMode: latestStructuredResult.scheduleMode || els.scheduleModeSelect?.value || "backward",
+        goLiveDate: latestStructuredResult.goLiveDate || els.goLiveDateInput?.value || "",
         landscape: els.landscapeSelect.value,
         mod: latestStructuredResult.module,
         sourceHint: els.sourceHintSelect.value,
@@ -3455,7 +3557,9 @@ Follow-up detail needed: ${q}`;
           base.sourceHint,
           combinedText,
           latestStructuredResult,
-          base.cutoverTrack
+          base.cutoverTrack,
+          base.scheduleMode,
+          base.goLiveDate
         );
         if (liveDrill) {
           if (base.mode === "cutover") {
@@ -3466,7 +3570,7 @@ Follow-up detail needed: ${q}`;
           persistSessionState();
           els.statusNote.textContent = "Expanded step details in left Drill-Down panel via Gemini API.";
         } else {
-          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack);
+          const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack, base.scheduleMode, base.goLiveDate);
           simDrill.title = `${latestStructuredResult.title} — Drill-Down: ${q.slice(0, 48)}`;
           renderLeftDrillDown(simDrill, q);
           latestContext = { ...base, rawText: combinedText };
@@ -3475,7 +3579,7 @@ Follow-up detail needed: ${q}`;
         }
         els.followupInput.value = "";
       } catch (err) {
-        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack);
+        const simDrill = buildSimulatedOutput(base.mode, base.landscape, base.mod, base.sourceHint, combinedText, base.cutoverTrack, base.scheduleMode, base.goLiveDate);
         renderLeftDrillDown(simDrill, q);
         els.statusNote.textContent = `Drill-down fallback (${err.message}).`;
       } finally {
@@ -3552,6 +3656,24 @@ Follow-up detail needed: ${q}`;
         els.detectedTrackBadge.textContent = "Track: Brownfield";
       }
       els.statusNote.textContent = "Loaded Sample 3c (First-Timer SPDD/SPAU & 72h Mock Conversion). Click Generate Co-Pilot Guidance to run.";
+      persistSessionState();
+    });
+
+    els.sampleGreenfieldApr2027Btn?.addEventListener("click", () => {
+      els.modeSelect.value = "cutover";
+      els.cutoverTrackSelect.value = "greenfield";
+      if (els.scheduleModeSelect) els.scheduleModeSelect.value = "backward";
+      if (els.goLiveDateInput) els.goLiveDateInput.value = "2027-04-01";
+      els.landscapeSelect.value = "SAP S/4HANA On-Premise / Private Cloud";
+      els.moduleInput.value = "BASIS, MDG, FI-GL, CO, IM, FI-AA, FI-AP, FI-AR, FSCM, HCM, PY, MM, EWM, PP, SD, BTP";
+      els.sourceHintSelect.value = "Cutover & PM Handoff Scope";
+      els.promptInput.value = "Big Bang Greenfield S/4HANA cutover targeting Go-Live 1 April 2027 on an Apr-Mar fiscal year, backward-scheduled from Go-Live while preserving strict cross-module dependency order across Finance, IM/AuC, FSCM, HCM/Payroll, Logistics, and BTP interfaces with PM sign-off.";
+      els.detectedModeBadge.textContent = "Mode: Cutover Plan";
+      if (els.detectedTrackBadge) {
+        els.detectedTrackBadge.style.display = "inline-block";
+        els.detectedTrackBadge.textContent = "Track: Greenfield";
+      }
+      els.statusNote.textContent = "Loaded Sample 3d (Big Bang Greenfield, 1 Apr 2027, Apr-Mar FY). Click Generate Co-Pilot Guidance to run.";
       persistSessionState();
     });
 
