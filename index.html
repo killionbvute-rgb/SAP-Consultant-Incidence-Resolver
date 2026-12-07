@@ -1279,6 +1279,11 @@
               <td>A plan that only times SUM downtime often overruns the 72-hour freeze once post-SUM migration, transport imports, and balance tie-outs are included.</td>
             </tr>
             <tr>
+              <td><strong>Investment Management (IM) &amp; Incomplete AuC</strong></td>
+              <td>Before cut-off, decide which Assets under Construction (AuC) settle now vs. convert as incomplete AuC, align IM profiles/WBS/orders &amp; line-item vs. summary settlement rules, track open commitments, and tie IM/AuC to <code>FI-AA</code> &amp; <code>GL</code>/<code>ACDOCA</code>.</td>
+              <td>Incomplete AuC and IM settlement/commitment rules frequently trip up Finance cutovers if left to the last minute or split inconsistently across tracks.</td>
+            </tr>
+            <tr>
               <td><strong>Cross-Module Cut-Off, Reconciliation &amp; Gotchas</strong></td>
               <td>Lock exact cut-off timestamps, agree on reconciliation tolerance rules (zero vs. approved rounding/timing differences) with named FI &amp; Logistics owners, and verify <code>OB52</code>/<code>MMPV</code>, <code>FBN1</code>/<code>SNRO</code>/<code>MMNR</code>, and job/interface locks (no rogue auto-starts).</td>
               <td>Prevents last-minute finger-pointing over variances, accidental backward number-range resets, or interfaces/jobs firing before cutover is complete.</td>
@@ -1313,7 +1318,7 @@ Consultants rely on you to walk them step-by-step through solving incidents, exe
 RULES:
 1. Synthesize a complete, self-contained resolution, pre-migration walkthrough, process guide, rollback plan, or cutover plan directly from your SAP ERP knowledge (ECC 6.0 / S/4HANA), tailored to the user's scope, module, and landscape.
 2. Structure execution around explicit Gates with clear Done-when and Blocked-if criteria.
-3. For cutover planning requests, make End-to-End ERP Cross-Module Dependency Sequencing central (Tech/Basis & Org/Periods -> Master Data & BP/CVI -> Logistics Cut-Off & Open POs/SOs/Stock/Work Orders -> Subledger & Financial Balances -> Interfaces & PM Sign-Off). Distinguish Greenfield (new implementation with legacy cut-off, sequenced cross-module loads, and operational + financial tie-outs) from Brownfield (ECC 6.0 to S/4HANA conversion with Basis PROD-cloned Sandbox provisioning, 2–3 timed Mock Conversions to fit within a hard freeze window such as 72 hours with explicit hour-by-hour checkpoints and post-SUM SGEN/FINS_MIG_STATUS/reconciliation runtime, explicit client guidance (client 000 for SUM/SPDD/SPAU/readiness checks vs. application/working client for business/period/master/reconciliation checks), strict Basis transport governance delineating Pre-Conversion transports vs. Post-Conversion transports, Go-Live transport freeze & STMS/tp/SE09/SE10 queue verification with clear release/hold authority, retrofits across N-1/maintenance and cutover tracks with conflict/ordering rules, cross-module cut-off timestamps, reconciliation tolerance rules & named owners, operational gotchas around OB52/MMPV/FBN1/SNRO/MMNR and auto-restarting jobs/interfaces, Maintenance Planner, /SDF/RC_START_CHECK, ATC custom code, first-timer developer SPDD DDIC vs. SPAU Repository walkthrough & transport capture, CVI BP sync, FI-AA/GL/ML consistency checks, SUM conversion sequence, FINS_MIG_STATUS, and post-conversion checks).
+3. For cutover planning requests, make End-to-End ERP Cross-Module Dependency Sequencing central (Tech/Basis & Org/Periods -> Master Data & BP/CVI -> Logistics Cut-Off & Open POs/SOs/Stock/Work Orders -> Subledger & Financial Balances -> Interfaces & PM Sign-Off). Distinguish Greenfield (new implementation with legacy cut-off, sequenced cross-module loads, and operational + financial tie-outs) from Brownfield (ECC 6.0 to S/4HANA conversion with Basis PROD-cloned Sandbox provisioning, 2–3 timed Mock Conversions to fit within a hard freeze window such as 72 hours with explicit hour-by-hour checkpoints and post-SUM SGEN/FINS_MIG_STATUS/reconciliation runtime, explicit client guidance (client 000 for SUM/SPDD/SPAU/readiness checks vs. application/working client for business/period/master/reconciliation checks), strict Basis transport governance delineating Pre-Conversion transports vs. Post-Conversion transports, Go-Live transport freeze & STMS/tp/SE09/SE10 queue verification with clear release/hold authority, retrofits across N-1/maintenance and cutover tracks with conflict/ordering rules, cross-module cut-off timestamps, reconciliation tolerance rules & named owners, Investment Management (IM) & incomplete Assets under Construction (AuC) cutover handling (settle-before-cutover vs. carry-forward incomplete AuC, line-item vs. summary settlement rules, capital/expense splits, open commitments & IM/FI-AA/GL reconciliation), operational gotchas around OB52/MMPV/FBN1/SNRO/MMNR and auto-restarting jobs/interfaces, Maintenance Planner, /SDF/RC_START_CHECK, ATC custom code, first-timer developer SPDD DDIC vs. SPAU Repository walkthrough & transport capture, CVI BP sync, FI-AA/IM/GL/ML consistency checks, SUM conversion sequence, FINS_MIG_STATUS, and post-conversion checks).
 4. For pre-migration tasks (such as deactivating workflow, adjusting commitment/update controls, or preparing prerequisites before data migration), give concrete scope, prerequisite, QA pilot, re-enablement, and reconciliation steps rather than generic master-data edits.
 5. For rollback requests (such as S/4HANA conversion back to ECC 6.0), explain backup/system restoration, document number range & counter safety across S/4HANA and ECC 6.0, and rapid ECC 6.0 system/period/balance readiness checks.
 6. Never fabricate fake SAP Note/KBA numbers. Always include a copy-ready ticket or cutover handoff summary with Scope, Key Risk, Rollback/Re-Enable path, and Gate Status.`;
@@ -1538,6 +1543,7 @@ RULES:
       { code: "MDG", label: "Master Data / BP & CVI", seq: 2, domain: "master" },
       { code: "FI-GL", label: "General Ledger (FI-GL)", seq: 3, domain: "finance" },
       { code: "CO", label: "Controlling & Material Ledger (CO/ML)", seq: 3, domain: "finance" },
+      { code: "IM", label: "Investment Management & AuC (IM)", seq: 3, domain: "finance" },
       { code: "FI-AA", label: "Asset Accounting (FI-AA)", seq: 4, domain: "finance" },
       { code: "FI-AP", label: "Accounts Payable (FI-AP)", seq: 4, domain: "finance" },
       { code: "FI-AR", label: "Accounts Receivable (FI-AR)", seq: 4, domain: "finance" },
@@ -1589,7 +1595,7 @@ RULES:
         ? "Wave 1 [Tech, Basis & Readiness Lock]: Freeze transports & batch jobs (SM37), drain interface/IDoc queues (SM58/BD87), verify pre-conversion ECC 6.0 backup, and confirm /SDF/RC_START_CHECK & ATC/CVI readiness."
         : "Wave 1 [Org, Calendar & Control Foundation]: Lock target config/transports, verify fiscal year & OBBO/OB52 posting periods + MMPV material periods, validate number ranges (FBN1/SNRO/MMNR), and apply temporary pre-migration toggles.";
       const wave2 = isBrownfield
-        ? "Wave 2 [Master Data, BP/CVI & Simplification Alignment]: Confirm Customer-Vendor Integration (CVI) Business Partner sync, Material Ledger (ML) & Asset Accounting (FI-AA) pre-conversion consistency, and master data integrity before SUM downtime."
+        ? "Wave 2 [Master Data, BP/CVI & Simplification Alignment]: Confirm Customer-Vendor Integration (CVI) Business Partner sync, Investment Management (IM) & incomplete Assets under Construction (AuC) / investment measure / WBS / order alignment, Material Ledger (ML) & Asset Accounting (FI-AA) pre-conversion consistency, and master data integrity before SUM downtime."
         : "Wave 2 [Master Data & Organizational Dependency Loads]: Load master data in strict parent-child order — Chart of Accounts/Cost & Profit Centers -> Business Partners (Customers/Vendors) -> Material Masters (MM01) & BOMs/Routings/Work Centers -> Fixed Asset Masters (AS01).";
       const wave3 = hasLogistics
         ? (isBrownfield
@@ -1598,8 +1604,8 @@ RULES:
         : "Wave 3 [Subledger & Operational Cut-Off]: Freeze upstream operational feeds and lock open subledger items at cut-off timestamp.";
       const wave4 = hasFinance
         ? (isBrownfield
-            ? "Wave 4 [SUM Conversion, Finance Migration & Cross-Module Tie-Out]: Execute SUM conversion + SPDD/SPAU, run FINS_MIG_STATUS / ACDOCA & Asset/ML data migration steps, and reconcile FI-GL/ACDOCA, FI-AP/AR/AA subledgers, and MM inventory valuation against pre-conversion ECC 6.0 baselines."
-            : "Wave 4 [Financial Cutover & Cross-Module Reconciliation (FI/CO/Subledgers)]: Load open AP/AR items, asset values, and Trial Balance (TB); reconcile MM stock value to FI-GL inventory accounts, subledgers (AP/AR/AA) to GL control accounts, and re-enable temporary migration bypasses.")
+            ? "Wave 4 [SUM Conversion, Finance Migration & Cross-Module Tie-Out]: Execute SUM conversion + SPDD/SPAU, run FINS_MIG_STATUS / ACDOCA & Asset/IM AuC/ML data migration steps, and reconcile FI-GL/ACDOCA, IM incomplete AuC & settlement balances, FI-AP/AR/AA subledgers, and MM inventory valuation against pre-conversion ECC 6.0 baselines."
+            : "Wave 4 [Financial Cutover & Cross-Module Reconciliation (FI/CO/Subledgers)]: Load open AP/AR items, incomplete AuC / IM measure balances, asset values, and Trial Balance (TB); reconcile MM stock value to FI-GL inventory accounts, IM AuC/settlement balances & subledgers (AP/AR/AA) to GL control accounts, and re-enable temporary migration bypasses.")
         : "Wave 4 [Cross-Module Operational Reconciliation]: Reconcile migrated open orders, stock quantities, and master counts across modules against legacy cut-off extracts.";
       const wave5 = "Wave 5 [Interfaces, Batch Schedules & Go-Live Sign-Off]: Re-connect BTP/CPI/IDoc interfaces, release scheduled background jobs in dependency sequence, confirm rollback/re-entry criteria, and obtain PM & Workstream Lead sign-off.";
 
@@ -1628,6 +1634,29 @@ RULES:
         },
         spro: "SPRO -> Financial Accounting -> Asset Accounting -> Master Data / Transactions / Integration with General Ledger",
         s4App: "Manage Fixed Assets / Manage Depreciation Runs"
+      },
+      IM_AUC: {
+        label: "Investment Management & Incomplete AuC",
+        modules: ["IM", "FI-AA", "CO", "PS"],
+        keywords: [
+          "investment management", "assets under construction", "asset under construction",
+          "incomplete auc", "auc", "investment measure", "investment profile",
+          "settlement rule", "line-item settlement", "summary settlement",
+          "cj88", "ko88", "ko8g", "aiab", "aibu", "im27", "im30", "capital vs expense"
+        ],
+        tcodeMap: {
+          create: "AS01 (AuC Master) / CJ20N (WBS) / KO01 (Internal Order)",
+          mass: "S/4HANA Migration Cockpit (Fixed Assets / AuC) / LSMW",
+          transferGl: "KO88 / CJ88 (Settlement Run) & AIAB / AIBU (AuC Line-Item Settlement)",
+          reconcileGl: "S_ALR_87012050 / ABST2 / FAGLF03 / CJI3 / KOB1 (AuC, IM & GL Tie-Out)",
+          deleteFlag: "TECO / DLFL / Deletion Flag on Measure or Asset Master",
+          reverse: "KO88 / CJ88 Reversal or AIBU / AB08 Reversal in Open OB52 Period",
+          inquiryTcode: "AW01N (AuC Explorer) / IM30 / CJI3 / KOB1",
+          numberRange: "AS08 / SNRO / KANK",
+          archiveObj: "AM_ASSET / CO_ORDER / PROJ via SARA"
+        },
+        spro: "SPRO -> Investment Management -> Internal Orders as Investment Measures / Projects as Investment Measures & Financial Accounting -> Asset Accounting -> Transactions -> Capitalization of Assets under Construction",
+        s4App: "Manage Fixed Assets / Settle Investment Measures / Manage Project Budgets"
       },
       BUSINESS_PARTNER: {
         label: "Business Partner / Customer / Vendor",
@@ -1733,6 +1762,30 @@ RULES:
     };
 
     const ACTION_INTENTS = [
+      {
+        id: "IM_INCOMPLETE_AUC_CUTOVER",
+        label: "Investment Management (IM) & Incomplete AuC Cutover Handling",
+        keywords: [
+          "incomplete auc", "assets under construction", "asset under construction",
+          "investment management", "investment measure", "settlement rule",
+          "line-item settlement", "summary settlement", "capital vs expense", "capital vs. expense"
+        ],
+        applies: (obj, ctx) => ({
+          title: `Investment Management (IM) & Incomplete AuC Cutover Playbook (${ctx.effectiveModule})`,
+          approach: `Audit every active investment measure (WBS element / internal order) and Asset under Construction (AuC) before cut-off to decide what settles prior to cut-off vs. converts as an incomplete AuC, lock line-item vs. summary settlement rules and capital vs. expense cost splits, account for open commitments, and reconcile IM/AuC balances to FI-AA and GL/ACDOCA.`,
+          steps: [
+            "1. Pre-Cutover AuC & IM Measure Audit (Settle Before Cut-Off vs. Carry Forward): Extract all open WBS elements, internal orders, IM programs, and AuC masters; settle completed or substantially finished items (KO88 / CJ88 / AIAB / AIBU) prior to the cut-off timestamp so clean completed assets convert straightforwardly, and tag genuinely open projects as 'Incomplete AuC' to carry forward.",
+            "2. Lock Settlement Rules (Line-Item vs. Summary) & Capital vs. Expense Splits: Verify whether each incomplete AuC/measure uses line-item settlement (detailed cost-element/item-level distribution) or summary settlement, confirm settlement profiles/receivers (final fixed assets, cost centers, or expense accounts), and separate capitalizable costs from non-capital/expense costs (repairs, training, overhead, or disallowed costs) before migration or SUM conversion.",
+            "3. Track Open Commitments & Reconcile IM -> FI-AA -> GL/ACDOCA: Reconcile open purchase requisitions, open POs, and open commitments on IM measures/orders so commitments are neither double-counted nor silently dropped during cutover, and tie AuC subledger balances (AW01N / ABST2) to FI-AA and FI-GL / ACDOCA prior to and after cutover.",
+            "4. Post-Cutover / Post-Conversion Verification & Settlement Resume: After cutover or S/4HANA conversion (including FINS_MIG_STATUS / ACDOCA checks), confirm incomplete AuC balances, settlement rules, and open commitments in the target environment, re-enable blocked settlement/posting controls, and run a pilot settlement (KO88 / CJ88) in QA/cutover test before normal operations resume."
+          ],
+          risks: [
+            "Carrying messy or un-split incomplete AuC across cutover without separating capital vs. expense items or validating line-item vs. summary settlement rules can misstate fixed assets, depreciation, or P&L expenses.",
+            "Overlooking open commitments or AuC-to-GL / IM-to-FI-AA differences prior to cut-off creates reconciliation gaps that are much harder to untangle once live or converted postings begin."
+          ],
+          rollback: "Reverse test/cutover settlement runs in an open OB52 period (KO88 / CJ88 reversal or AIBU / AB08), restore pre-cutover IM/AuC extracts or ECC 6.0 backup snapshot if cutover aborts, and re-verify IM-to-FI-AA-to-GL tie-out."
+        })
+      },
       {
         id: "SPDD_SPAU_DEVELOPER",
         label: "First-Timer Developer SPDD & SPAU Conversion Walkthrough",
@@ -2247,17 +2300,17 @@ RULES:
 
       const rawGates = track === "brownfield"
         ? [
-            `Pre-Conversion Readiness & Baseline (${modSummary} · ${objLabel}): Complete Maintenance Planner stack XML, /SDF/RC_START_CHECK simplification checks (return code 7 blockers cleared), ATC custom code analysis, Customer-Vendor Integration (CVI) BP sync, FI-AA & Material Ledger (ML) pre-checks, and verify the pre-conversion ECC 6.0 backup snapshot for "${sig.primarySymptom}".`,
+            `Pre-Conversion Readiness & Baseline (${modSummary} · ${objLabel}): Complete Maintenance Planner stack XML, /SDF/RC_START_CHECK simplification checks (return code 7 blockers cleared), ATC custom code analysis, Customer-Vendor Integration (CVI) BP sync, Investment Management (IM) & incomplete Assets under Construction (AuC) audit/cut-off disposition, FI-AA & Material Ledger (ML) pre-checks, and verify the pre-conversion ECC 6.0 backup snapshot for "${sig.primarySymptom}".`,
             `Cutover Freeze & SUM Technical Conversion (${modSummary}): Lock users, freeze connected BTP/CPI/IDoc interfaces and batch jobs (SM37), capture pre-conversion ${logClause} and ${finClause} baselines, execute SUM downtime conversion, and complete SPDD/SPAU adjustments.`,
-            `Post-Conversion Migration Monitor & Period Activation (${modSummary}): Execute FINS_MIG_STATUS / ACDOCA data migration steps (fixing vs. accepting permitted errors and resetting/repeating in sequence), activate Material Ledger & Asset Accounting, and open OB52 / MMPV periods.`,
+            `Post-Conversion Migration Monitor & Period Activation (${modSummary}): Execute FINS_MIG_STATUS / ACDOCA data migration steps (fixing vs. accepting permitted errors and resetting/repeating in sequence), verify Investment Management (IM) & incomplete AuC migration/settlement profiles, activate Material Ledger & Asset Accounting, and open OB52 / MMPV periods.`,
             `Cross-Module Reconciliation & Number-Range / Rollback Verification (${modSummary}): Reconcile ${logClause} against ${finClause} and ECC 6.0 pre-cutover baselines, verify number ranges (FBN1 / SNRO / MMNR) without rolling counters backward, and confirm ECC 6.0 rollback readiness.`,
             `Interface/Job Release & PM Cutover Sign-Off: Re-enable interfaces and scheduled batch jobs in cross-module dependency order, log exceptions/owners, and obtain PM & Workstream Lead go-live sign-off.`
           ]
         : [
             `Legacy Cut-Off, Freeze & Cross-Module Extraction (${modSummary} · ${objLabel}): Freeze legacy ERP transactions and interfaces for "${sig.primarySymptom}", lock target configuration/transports, verify OB52 / MMPV posting periods & number ranges, apply temporary pre-migration toggles, and extract baselined ${logClause} and ${finClause}.`,
             `Dependency-Ordered Master Data & Pilot Validation: Cleanse, map, and pilot-test master data in strict parent-child sequence — Org/CoA/Cost Centers -> Business Partners -> Materials/BOMs/Routings/Work Centers -> Fixed Assets.`,
-            `Sequenced Cutover Operational & Financial Loads (${modSummary}): Load initial inventory balances, open POs, open SOs/deliveries, and open production/maintenance orders first, followed by open AP/AR/AA items and Trial Balance (TB) in strict cross-module dependency order.`,
-            `Cross-Module Tie-Out & Control Re-Enablement (${modSummary}): Reconcile MM inventory valuation to FI-GL, subledgers (AP/AR/AA) and TB to GL, and open operational order counts to legacy extracts; re-enable all temporary workflow/commitment/validation bypasses.`,
+            `Sequenced Cutover Operational & Financial Loads (${modSummary}): Load initial inventory balances, open POs, open SOs/deliveries, and open production/maintenance orders first, followed by incomplete Assets under Construction (AuC) / IM measure balances, open AP/AR/AA items, and Trial Balance (TB) in strict cross-module dependency order.`,
+            `Cross-Module Tie-Out & Control Re-Enablement (${modSummary}): Reconcile MM inventory valuation to FI-GL, incomplete AuC / IM settlement & capital/expense splits to FI-AA/GL, subledgers (AP/AR/AA) and TB to GL, and open operational order counts to legacy extracts; re-enable all temporary workflow/commitment/validation bypasses.`,
             `Interface Cutover, Rollback Contingency & PM Sign-Off: Reconnect interfaces and batch schedules in dependency order, confirm reversal/reset readiness (FB08 / FBRA / MIGO/MR8M), and record PM & Workstream Lead sign-off.`
           ];
 
@@ -2297,7 +2350,7 @@ RULES:
                 "2. System, Add-On & Simplification Readiness (Maintenance Planner & /SDF/RC_START_CHECK): Generate Maintenance Planner stack XML, verify add-on compatibility, and run /SDF/RC_START_CHECK in client 000 to clear all return-code 7 conversion blockers.",
                 "3. Developer Custom Code & First-Timer SPDD/SPAU Preparation: Run ABAP Test Cockpit (ATC) against the S/4HANA simplification database, remediate custom Z-code, and stage captured SPDD (DDIC tables/appends, executed during SUM downtime in client 000) & SPAU (ABAP code/screens/forms, executed post-SUM in client 000) transports from Mock 1 for automatic SUM injection.",
                 "4. Customer-Vendor Integration (CVI / Business Partner Synchronization): Synchronize all ECC customers, vendors, and contact persons to Business Partners (MDS_LOAD_COCKPIT / CVI_COCKPIT) in the working client with zero unresolved mapping/number-range errors.",
-                "5. Finance, Asset Accounting & Material Ledger Pre-Checks: Run FI-GL/FI-AA consistency checks (RASFIN_MIGR_PRECHECK), close prior fiscal years in FI-AA, verify Material Ledger (ML) activation prerequisites, define exact cut-off timestamps & reconciliation tolerance rules (zero vs. approved rounding/timing differences) with named FI/CO and Logistics owners, and archive/cleanse obsolete transactional data.",
+                "5. Finance, Investment Management (IM), Incomplete AuC & Material Ledger Pre-Checks: Run FI-GL/FI-AA consistency checks (RASFIN_MIGR_PRECHECK), close prior fiscal years in FI-AA, audit Investment Management (IM) programs/orders/WBS elements and incomplete Assets under Construction (AuC)—deciding which AuC settle before cut-off vs. convert as incomplete AuC (line-item vs. summary settlement rules, capital vs. non-capital/expense cost splits, open commitments, and AuC-to-GL / IM-to-FI-AA tie-outs)—verify Material Ledger (ML) activation prerequisites, define exact cut-off timestamps & reconciliation tolerance rules (zero vs. approved rounding/timing differences) with named FI/CO/IM and Logistics owners, and archive/cleanse obsolete transactional data.",
                 "6. Go-Live Transport Freeze, Delineation & ECC 6.0 Backup: Name the freeze/release owner, enforce transport freeze with clear Pre-Conversion (ECC 6.0 safe, imported pre-SUM) vs. Post-Conversion (S/4HANA ready, held for post-SUM) separation, resolve/release SE09/SE10 tasks, complete N-1/maintenance retrofits in sequence, lock user/service dialogs, drain IDoc/qRFC/batch queues (SM58/SMQ1/SMQ2/SM37) so nothing auto-starts prematurely, record number ranges (FBN1/SNRO/MMNR) & open periods (OB52/MMPV), and verify the full pre-conversion ECC 6.0 database backup."
               ]
             },
@@ -2317,8 +2370,8 @@ RULES:
               heading: "Post-Conversion Activities (Technical, Developer SPAU, Functional & Cross-Module Verification)",
               items: [
                 "1. Technical Post-Processing & Developer SPAU Completion: Developers complete SPAU repository adjustments in client 000 ('Reset to Original' vs. 'Adopt Modification') and re-run ATC; Basis completes SGEN load generation, RFC checks, system health verification, and post-SUM Post-Conversion transport imports once gates allow.",
-                "2. Finance & Logistics Data Migration Completion (FINS_MIG_STATUS): Execute and monitor S/4HANA data migration activities (ACDOCA universal journal, Asset Accounting, Material Ledger), resolving or validly accepting errors and resetting/repeating in sequence.",
-                "3. Cross-Module Reconciliation, Number Ranges & Period Opening: Open OB52 & MMPV posting periods, verify FBN1/SNRO/MMNR number ranges without rolling counters backward, and reconcile MM inventory valuation, open POs/SOs/production orders, FI-AP/AR/AA subledgers, and ACDOCA balances against pre-conversion ECC 6.0 baselines using agreed reconciliation tolerance rules & named owners.",
+                "2. Finance, IM & Logistics Data Migration Completion (FINS_MIG_STATUS): Execute and monitor S/4HANA data migration activities (ACDOCA universal journal, Asset Accounting, incomplete AuC / Investment Management settlement & investment profile checks, Material Ledger), resolving or validly accepting errors and resetting/repeating in sequence.",
+                "3. Cross-Module Reconciliation, Number Ranges & Period Opening: Open OB52 & MMPV posting periods, verify FBN1/SNRO/MMNR number ranges without rolling counters backward, and reconcile MM inventory valuation, open POs/SOs/production orders, incomplete AuC / IM balances & capitalization/settlement rules, FI-AP/AR/AA subledgers, and ACDOCA balances against pre-conversion ECC 6.0 baselines using agreed reconciliation tolerance rules & named owners.",
                 "4. Interface Re-Enablement, Batch Jobs & Hypercare Handover: Re-enable BTP/CPI/IDoc interfaces and release scheduled background jobs in cross-module dependency sequence (confirming no unintended auto-started jobs/interfaces ran during cutover), verify total elapsed time fits inside the 72-hour freeze window, and transition open items to Hypercare."
               ]
             }
@@ -2332,8 +2385,9 @@ RULES:
               heading: "Pre-Cutover Preparation & Control Enablement",
               items: [
                 `1. Configuration Freeze, Periods & Number Ranges (${modSummary}): Freeze customizing transports, verify fiscal year & OBBO/OB52 + MMPV posting periods, and validate document/master number ranges (FBN1 / SNRO / MMNR).`,
-                "2. Pre-Migration Control Toggles & Re-Enablement Plan: Apply temporary migration settings (such as workflow/commitment/credit/ATP bypasses where approved), test on a pilot batch in QA, and document mandatory re-enablement checks.",
-                "3. Legacy Cut-Off & Baseline Extraction: Freeze legacy postings and external interfaces at cut-off timestamp, extracting reconciled baselines for master counts, inventory quantities/values, open POs/SOs/work orders, open AP/AR/AA items, and Trial Balance (TB)."
+                "2. Investment Management (IM) & Incomplete AuC Cutover Disposition: Audit open investment measures (WBS/orders) and Assets under Construction (AuC); settle eligible items prior to cut-off vs. tag open items as incomplete AuC, lock line-item vs. summary settlement rules and capital vs. expense cost splits, track open commitments, and reconcile IM/AuC to FI-AA and GL.",
+                "3. Pre-Migration Control Toggles & Re-Enablement Plan: Apply temporary migration settings (such as workflow/commitment/credit/ATP bypasses where approved), test on a pilot batch in QA, and document mandatory re-enablement checks.",
+                "4. Legacy Cut-Off & Baseline Extraction: Freeze legacy postings and external interfaces at cut-off timestamp, extracting reconciled baselines for master counts, inventory quantities/values, open POs/SOs/work orders, incomplete AuC / IM balances, open AP/AR/AA items, and Trial Balance (TB)."
               ]
             },
             ...buildGatedCutoverSections(track, modSummary, effectiveLandscape, sig, isS4, isEcc, objLabel, depChain),
