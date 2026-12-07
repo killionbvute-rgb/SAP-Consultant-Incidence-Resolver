@@ -594,6 +594,85 @@
       border-color: #fbbf24;
       color: #fef08a;
     }
+
+    button.plan-pill-btn {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.plan-pill-btn.pro-active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(59, 130, 246, 0.25));
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 12px 0 14px;
+    }
+
+    @media (max-width: 760px) {
+      .pricing-grid { grid-template-columns: 1fr; }
+    }
+
+    .price-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .price-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+    }
+
+    .price-card h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: #93c5fd;
+    }
+
+    .price-tag {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+      margin: 4px 0 8px;
+    }
+
+    .price-tag span {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .price-card ul {
+      margin: 0 0 12px;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .price-card li {
+      margin: 4px 0;
+    }
+
+    .license-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -607,6 +686,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="plan-pill-btn" id="openUpgradeBtn" title="Manage Free Runs, Consultant Pro, or 90-Day Cutover Pass"><span id="planBadgeText">Free Plan · 2 Runs Left</span></button>
         <button type="button" class="guide-btn" id="openGuideBtn" title="Open the embedded SAP Consultant & Project Manager User Guide"><span class="guide-btn-dot"></span><span>User Guide</span></button>
         <button type="button" id="resetSessionBtn" title="Clear active session inputs, output & drill-downs">New Session</button>
         <button type="button" id="openKbBtn">Verified KB (<span id="kbCount">0</span>)</button>
@@ -769,6 +849,85 @@
     </div>
   </div>
 
+
+  <!-- UPGRADE & LICENSE GATE MODAL -->
+  <div class="drawer-backdrop" id="upgradeModal">
+    <div class="modal" style="max-width: 840px;">
+      <div class="card-title">
+        <span>SAP Consultant Co-Pilot — Plans &amp; License Activation</span>
+        <button type="button" id="closeUpgradeBtn">Close</button>
+      </div>
+
+      <div id="upgradeBannerMsg" class="guide-callout" style="margin-top:0;">
+        Includes <strong>2 free full runs</strong> on the deterministic engine. Upgrade to unlock unlimited runs, <strong>Excel &amp; PDF Runbook Exports</strong>, <strong>Full Handoff Packets</strong>, and <strong>BYOK Live Gemini AI</strong>.
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card featured">
+          <div>
+            <h4>Consultant Pro</h4>
+            <div class="price-tag">$29 <span>/ month</span></div>
+            <ul>
+              <li>Unlimited Incident, Process &amp; Cutover generations</li>
+              <li>Clean <strong>Export Excel (.xls) &amp; PDF</strong> runbooks</li>
+              <li>Full PM Handoff Packet &amp; Drill-Down exports</li>
+              <li>Unlimited local Verified KB &amp; BYOK Gemini AI</li>
+            </ul>
+          </div>
+          <a href="#checkout-consultant-pro" id="checkoutProLink" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" class="primary" style="width:100%;">Get Consultant Pro ($29/mo)</button>
+          </a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <h4>90-Day Cutover Pass</h4>
+            <div class="price-tag">$149 <span>one-time</span></div>
+            <ul>
+              <li>Full access for a 90-day S/4HANA conversion or go-live</li>
+              <li>Easy project expense without recurring billing</li>
+              <li>Unbranded Excel &amp; PDF Pre/Post-Conversion packs</li>
+              <li>BYOK Gemini AI + full gate &amp; rollback governance</li>
+            </ul>
+          </div>
+          <a href="#checkout-cutover-pass" id="checkoutPassLink" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" style="width:100%;">Get 90-Day Pass ($149)</button>
+          </a>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <h4>Cutover &amp; PM Team</h4>
+            <div class="price-tag">$99 <span>/ month</span></div>
+            <ul>
+              <li>Up to 5 seats for Cutover Leads &amp; SAP PMs</li>
+              <li>White-label Excel &amp; PDF cutover deliverables</li>
+              <li>Cross-module E2E dependency packs</li>
+              <li>Priority template &amp; playbook updates</li>
+            </ul>
+          </div>
+          <a href="#checkout-pm-team" id="checkoutTeamLink" target="_blank" rel="noopener" style="text-decoration:none;">
+            <button type="button" style="width:100%;">Get Team Plan ($99/mo)</button>
+          </a>
+        </div>
+      </div>
+
+      <div class="license-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:13px;">Already Purchased? Activate Your License Key</strong>
+          <span id="licenseStatusLabel" style="font-size:12px; color:var(--muted);">Current Tier: Free Trial (2 free runs)</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="licenseKeyInput" type="text" placeholder="Enter license key (e.g. SAPPRO-XXXX-XXXX or SAPPASS-XXXX-XXXX)" style="flex:1; min-width:240px;" />
+          <button type="button" class="success" id="activateLicenseBtn">Activate License</button>
+          <button type="button" class="danger-ghost" id="deactivateLicenseBtn" style="display:none;">Deactivate</button>
+        </div>
+        <p style="font-size:11.5px; color:var(--muted); margin:8px 0 0;">
+          Admin / Demo Test Keys: <code>SAPPRO-2026-DEMO</code> (Consultant Pro) · <code>SAPPASS-2026-DEMO</code> (90-Day Pass) · <code>SAPTEAM-2026-DEMO</code> (PM Team). Replace the checkout links above with your Whop, Lemon Squeezy, or Stripe URLs before publishing.
+        </p>
+      </div>
+    </div>
+  </div>
 
   <!-- USER GUIDE MODAL -->
   <div class="drawer-backdrop" id="guideModal">
@@ -1002,6 +1161,16 @@
     const STORAGE_API_KEY = "sap_copilot_gemini_key";
     const STORAGE_KB_KEY = "sap_copilot_verified_kb";
     const STORAGE_SESSION_KEY = "sap_copilot_active_session";
+    const STORAGE_USAGE_KEY = "sap_copilot_free_runs_used";
+    const STORAGE_LICENSE_KEY = "sap_copilot_license_state";
+    const FREE_RUN_LIMIT = 2;
+
+    // Replace these placeholder URLs with your live Whop / Lemon Squeezy / Stripe checkout links
+    const CHECKOUT_URLS = {
+      pro: "https://whop.com/",
+      pass: "https://whop.com/",
+      team: "https://whop.com/"
+    };
 
     const SYSTEM_PROMPT = `You are a senior SAP principal consultant and hands-on implementation & cutover coach.
 Consultants rely on you to walk them step-by-step through solving incidents, executing processes, running pre-migration readiness steps, resolving S/4HANA conversion checks/migration errors, planning rollbacks (such as S/4HANA conversion back to ECC 6.0), or building consultant cutover plans for the Project Manager—even when they have NOT pasted any SAP Note, KBA, or Community thread.
@@ -1049,8 +1218,107 @@ RULES:
       promptModal: document.getElementById("promptModal"),
       systemPromptText: document.getElementById("systemPromptText"),
       settingsModal: document.getElementById("settingsModal"),
-      apiKeyInput: document.getElementById("apiKeyInput")
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      openUpgradeBtn: document.getElementById("openUpgradeBtn"),
+      planBadgeText: document.getElementById("planBadgeText"),
+      upgradeModal: document.getElementById("upgradeModal"),
+      closeUpgradeBtn: document.getElementById("closeUpgradeBtn"),
+      upgradeBannerMsg: document.getElementById("upgradeBannerMsg"),
+      licenseStatusLabel: document.getElementById("licenseStatusLabel"),
+      licenseKeyInput: document.getElementById("licenseKeyInput"),
+      activateLicenseBtn: document.getElementById("activateLicenseBtn"),
+      deactivateLicenseBtn: document.getElementById("deactivateLicenseBtn"),
+      checkoutProLink: document.getElementById("checkoutProLink"),
+      checkoutPassLink: document.getElementById("checkoutPassLink"),
+      checkoutTeamLink: document.getElementById("checkoutTeamLink")
     };
+
+    if (els.checkoutProLink) els.checkoutProLink.href = CHECKOUT_URLS.pro;
+    if (els.checkoutPassLink) els.checkoutPassLink.href = CHECKOUT_URLS.pass;
+    if (els.checkoutTeamLink) els.checkoutTeamLink.href = CHECKOUT_URLS.team;
+
+    function getFreeRunsUsed() {
+      const n = parseInt(localStorage.getItem(STORAGE_USAGE_KEY) || "0", 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function setFreeRunsUsed(count) {
+      localStorage.setItem(STORAGE_USAGE_KEY, String(Math.max(0, count)));
+      refreshPlanUI();
+    }
+
+    function getLicenseState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_LICENSE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.tier || !parsed.key) return null;
+        if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+          localStorage.removeItem(STORAGE_LICENSE_KEY);
+          return null;
+        }
+        return parsed;
+      } catch {
+        return null;
+      }
+    }
+
+    function validateLicenseKeyFormat(rawKey) {
+      const cleaned = String(rawKey || "").trim().toUpperCase();
+      if (/^SAPPRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(cleaned)) {
+        return { tier: "pro", label: "Consultant Pro", key: cleaned, expiresAt: null };
+      }
+      if (/^SAPPASS-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(cleaned)) {
+        const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+        return { tier: "pass", label: "90-Day Cutover Pass", key: cleaned, expiresAt: Date.now() + ninetyDaysMs };
+      }
+      if (/^SAPTEAM-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(cleaned)) {
+        return { tier: "team", label: "Cutover & PM Team", key: cleaned, expiresAt: null };
+      }
+      return null;
+    }
+
+    function isPaidUser() {
+      return Boolean(getLicenseState());
+    }
+
+    function getRemainingFreeRuns() {
+      return Math.max(0, FREE_RUN_LIMIT - getFreeRunsUsed());
+    }
+
+    function refreshPlanUI() {
+      const lic = getLicenseState();
+      const remaining = getRemainingFreeRuns();
+
+      if (lic) {
+        const expText = lic.expiresAt
+          ? ` (Expires ${new Date(lic.expiresAt).toLocaleDateString()})`
+          : "";
+        if (els.planBadgeText) els.planBadgeText.textContent = `${lic.label} · Active`;
+        if (els.openUpgradeBtn) els.openUpgradeBtn.classList.add("pro-active");
+        if (els.licenseStatusLabel) els.licenseStatusLabel.textContent = `Active Plan: ${lic.label}${expText}`;
+        if (els.deactivateLicenseBtn) els.deactivateLicenseBtn.style.display = "inline-block";
+      } else {
+        if (els.planBadgeText) {
+          els.planBadgeText.textContent = remaining > 0
+            ? `Free Plan · ${remaining} Run${remaining === 1 ? "" : "s"} Left`
+            : "Free Trial Ended · Upgrade";
+        }
+        if (els.openUpgradeBtn) els.openUpgradeBtn.classList.remove("pro-active");
+        if (els.licenseStatusLabel) {
+          els.licenseStatusLabel.textContent = `Current Tier: Free Trial (${remaining} of ${FREE_RUN_LIMIT} free runs remaining)`;
+        }
+        if (els.deactivateLicenseBtn) els.deactivateLicenseBtn.style.display = "none";
+      }
+    }
+
+    function openUpgradeGate(reasonMessage) {
+      if (els.upgradeBannerMsg && reasonMessage) {
+        els.upgradeBannerMsg.innerHTML = reasonMessage;
+      }
+      refreshPlanUI();
+      els.upgradeModal?.classList.add("open");
+    }
 
     let latestStructuredResult = null;
     let latestContext = null;
@@ -1862,7 +2130,7 @@ RULES:
             }
           ];
 
-    if (kbMatches.length) {
+      if (kbMatches.length) {
         sections.push({
           heading: "Matching Verified KB Entries",
           items: kbMatches.map(k => `${k.title} (${k.module}): ${k.closure.replace(/\n+/g, " | ")}`)
@@ -1892,8 +2160,6 @@ RULES:
             ? "Gate Status: Gates 1–5 (Pre-Conversion Readiness -> SUM Conversion -> Post-Conversion Migration -> Cross-Module Reconciliation -> PM Sign-Off) defined."
             : "Gate Status: Gates 1–5 (Cut-Off Freeze -> Master Data Pilot -> Sequenced Loads -> Cross-Module Tie-Out -> PM Sign-Off) defined."
         ].join("\n")
-      };
-    }
       };
     }    function buildIncidentGateSections(ctx, obj, primaryFix, secondaryNote, diagnosticItems) {
       const mod = ctx.effectiveModule || "SAP";
@@ -2533,6 +2799,14 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
         return;
       }
 
+      if (!isPaidUser() && getRemainingFreeRuns() <= 0) {
+        openUpgradeGate(
+          `You have used all <strong>${FREE_RUN_LIMIT} free trial generations</strong>. Unlock unlimited Incident, Process &amp; Cutover plans, <strong>Excel &amp; PDF Exports</strong>, and <strong>BYOK Gemini AI</strong> below.`
+        );
+        els.statusNote.textContent = "Free trial limit reached — activate a license or upgrade to continue generating.";
+        return;
+      }
+
       const mode = detectMode(rawText, els.modeSelect.value);
       const cutoverTrack = els.cutoverTrackSelect.value;
       const landscape = els.landscapeSelect.value;
@@ -2560,6 +2834,9 @@ Return strict JSON with keys: title (string), sections (array of {heading: strin
         renderResult(fallback, { mode, landscape, mod, sourceHint, rawText, cutoverTrack });
         els.statusNote.textContent = `Live API fallback (${err.message}). Showing synthesized engine output.`;
       } finally {
+        if (!isPaidUser() && latestStructuredResult) {
+          setFreeRunsUsed(getFreeRunsUsed() + 1);
+        }
         els.runBtn.disabled = false;
       }
     });
@@ -2781,6 +3058,12 @@ Follow-up detail needed: ${q}`;
 
     els.exportExcelBtn?.addEventListener("click", () => {
       if (!latestStructuredResult) return;
+      if (!isPaidUser()) {
+        openUpgradeGate(
+          "<strong>Excel Runbook Export (.xls)</strong> is a Pro &amp; Cutover Pass deliverable. Activate a license to export structured Pre-Conversion, Cutover Gate &amp; Post-Conversion spreadsheets."
+        );
+        return;
+      }
       const rows = buildStructuredExportRows();
       const safeTitle = (latestStructuredResult.title || "SAP_Cutover_Plan")
         .replace(/[^a-zA-Z0-9_-]+/g, "_")
@@ -2854,6 +3137,12 @@ Follow-up detail needed: ${q}`;
 
     els.exportPdfBtn?.addEventListener("click", () => {
       if (!latestStructuredResult) return;
+      if (!isPaidUser()) {
+        openUpgradeGate(
+          "<strong>Formatted PDF Runbook Export</strong> is a Pro &amp; Cutover Pass deliverable. Activate a license to export client-ready PDF runbooks."
+        );
+        return;
+      }
       const rows = buildStructuredExportRows();
 
       const grouped = {};
@@ -2943,6 +3232,12 @@ Follow-up detail needed: ${q}`;
     els.copyFullHandoffBtn?.addEventListener("click", async () => {
       const packet = buildFullHandoffPacket();
       if (!packet) return;
+      if (!isPaidUser()) {
+        openUpgradeGate(
+          "<strong>Full PM Handoff Packet Export</strong> (all gates, statuses, drill-downs &amp; rollback plans) is included in Consultant Pro, 90-Day Cutover Pass, and Team plans."
+        );
+        return;
+      }
       try {
         await navigator.clipboard.writeText(packet);
         els.statusNote.textContent = "Full handoff packet (gates, statuses, risks, rollback & drill-downs) copied to clipboard.";
@@ -3032,7 +3327,39 @@ Follow-up detail needed: ${q}`;
       guideModal.classList.remove("open");
     });
 
+    els.openUpgradeBtn?.addEventListener("click", () => {
+      openUpgradeGate(
+        "Includes <strong>2 free full runs</strong> on the deterministic engine. Upgrade to unlock unlimited runs, <strong>Excel &amp; PDF Runbook Exports</strong>, <strong>Full Handoff Packets</strong>, and <strong>BYOK Live Gemini AI</strong>."
+      );
+    });
+    els.closeUpgradeBtn?.addEventListener("click", () => els.upgradeModal?.classList.remove("open"));
+    els.upgradeModal?.addEventListener("click", (e) => {
+      if (e.target === els.upgradeModal) els.upgradeModal.classList.remove("open");
+    });
+
+    els.activateLicenseBtn?.addEventListener("click", () => {
+      const parsed = validateLicenseKeyFormat(els.licenseKeyInput?.value || "");
+      if (!parsed) {
+        if (els.licenseStatusLabel) {
+          els.licenseStatusLabel.textContent = "Invalid key format. Use SAPPRO-XXXX-XXXX, SAPPASS-XXXX-XXXX, or SAPTEAM-XXXX-XXXX.";
+        }
+        return;
+      }
+      localStorage.setItem(STORAGE_LICENSE_KEY, JSON.stringify(parsed));
+      if (els.licenseKeyInput) els.licenseKeyInput.value = "";
+      refreshPlanUI();
+      els.upgradeModal?.classList.remove("open");
+      els.statusNote.textContent = `Activated ${parsed.label} (${parsed.key}). All exports and unlimited runs are unlocked.`;
+    });
+
+    els.deactivateLicenseBtn?.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_LICENSE_KEY);
+      refreshPlanUI();
+      els.statusNote.textContent = "License deactivated — reverted to Free Trial tier.";
+    });
+
     saveKbItems(getKbItems());
+    refreshPlanUI();
     restoreSessionState();
   </script>
 </body>
